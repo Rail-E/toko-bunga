@@ -22,14 +22,18 @@
 
                 <!-- Navigation Links Berdasarkan Role -->
                 <div class="hidden space-x-3 sm:-my-px sm:ms-12 sm:flex">
-                    @if(Auth::user()->role === 'pembeli')
+                   @if(Auth::user()->role === 'pembeli')
                         <a href="#beranda"
-                           class="inline-flex items-center px-4 py-2 rounded-xl text-base font-bold text-white hover:bg-white/15 transition">
+                        class="inline-flex items-center px-4 py-2 rounded-xl text-base font-bold text-white hover:bg-white/15 transition">
                             Beranda
                         </a>
                         <a href="#katalog"
-                           class="inline-flex items-center px-4 py-2 rounded-xl text-base font-bold text-white hover:bg-white/15 transition">
+                        class="inline-flex items-center px-4 py-2 rounded-xl text-base font-bold text-white hover:bg-white/15 transition">
                             Katalog
+                        </a>
+                        <a href="#riwayat-pesanan"
+                        class="inline-flex items-center px-4 py-2 rounded-xl text-base font-bold text-white hover:bg-white/15 transition">
+                            Riwayat
                         </a>
                     @else
                         <a href="{{ route('dashboard') }}"
@@ -90,9 +94,10 @@
 
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden bg-sky-700 px-4 pt-2 pb-4 space-y-2">
-        @if(Auth::user()->role === 'pembeli')
+       @if(Auth::user()->role === 'pembeli')
             <a href="#beranda" @click="open = false" class="block px-3 py-2 rounded-lg text-base font-bold text-white hover:bg-white/15">Beranda</a>
             <a href="#katalog" @click="open = false" class="block px-3 py-2 rounded-lg text-base font-bold text-white hover:bg-white/15">Katalog</a>
+            <a href="#riwayat-pesanan" @click="open = false" class="block px-3 py-2 rounded-lg text-base font-bold text-white hover:bg-white/15">Riwayat</a>
         @else
             <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-lg text-base font-bold bg-white text-sky-700">Dashboard</a>
             <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-base font-medium text-white hover:bg-white/10">Halaman Utama</a>
