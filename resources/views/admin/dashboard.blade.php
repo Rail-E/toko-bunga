@@ -91,87 +91,150 @@
                 </button>
             </div>
 
-            <!-- TAB 1: VERIFIKASI AKUN PEMBELI -->
-            <div x-show="tab === 'akun'" class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100">
+           <!-- TAB 1: VERIFIKASI AKUN PEMBELI (CLIENT-SIDE SORTING TANPA REFRESH) -->
+            @php
+                $pembeliList = $pembeli->map(function ($u) {
+                    $isPending = $u->status_akun === 'pending';
+                    $waktuObj = $isPending ? $u->created_at : $u->updated_at;
+                    return [
+                        'id'             => $u->id,
+                        'name'           => $u->name,
+                        'email'          => $u->email,
+                        'status_akun'    => $u->status_akun,
+                        'timestamp'      => $waktuObj->timestamp,
+                        'waktu_label'    => $isPending ? 'Didaftarkan:' : 'Diverifikasi (' . ucfirst($u->status_akun) . '):',
+                        'waktu_text'     => $waktuObj->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
+                        'url_verifikasi' => route('admin.verifikasi.akun', $u->id),
+                        'url_hapus'      => route('admin.hapus.akun', $u->id),
+                    ];
+                })->values();
+            @endphp
+
+            <div x-show="tab === 'akun'"
+                 x-data='{
+                    users: @json($pembeliList),
+                    sortCol: "waktu",
+                    sortDir: "desc",
+                    toggleSort(col) {
+                        if (this.sortCol === col) {
+                            this.sortDir = this.sortDir === "asc" ? "desc" : "asc";
+                        } else {
+                            this.sortCol = col;
+                            this.sortDir = col === "waktu" ? "desc" : "asc";
+                        }
+                    },
+                    get sortedUsers() {
+                        const dir = this.sortDir === "asc" ? 1 : -1;
+                        return [...this.users].sort((a, b) => {
+                            if (this.sortCol === "waktu") {
+                                return (a.timestamp - b.timestamp) * dir;
+                            }
+                            if (this.sortCol === "status") {
+                                const cmp = a.status_akun.localeCompare(b.status_akun);
+                                return cmp !== 0 ? cmp * dir : (b.timestamp - a.timestamp);
+                            }
+                            if (this.sortCol === "email") {
+                                return a.email.localeCompare(b.email, "id", { sensitivity: "base" }) * dir;
+                            }
+                            return a.name.localeCompare(b.name, "id", { sensitivity: "base" }) * dir;
+                        });
+                    }
+                 }'
+                 class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100">
+
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                     <div>
                         <h3 class="text-lg font-extrabold text-gray-800">Daftar Pendaftaran Akun Pembeli</h3>
-                        <p class="text-xs text-gray-500">Klik judul kolom pada tabel untuk mengurutkan atau mengelompokkan data.</p>
+                        <p class="text-xs text-gray-500">Klik judul kolom pada tabel untuk mengurutkan atau mengelompokkan data secara instan.</p>
                     </div>
                     <span class="text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 text-gray-700 self-start sm:self-auto">
-                        Total: {{ $pembeli->count() }} Akun
+                        Total: <span x-text="users.length"></span> Akun
                     </span>
                 </div>
-
-                @php
-                    $nextDir = fn($col) => ($sort === $col && $direction === 'asc') ? 'desc' : 'asc';
-                    $arrow = fn($col) => $sort === $col ? ($direction === 'asc' ? '▲' : '▼') : '↕';
-                @endphp
 
                 <div class="overflow-x-auto rounded-xl border border-gray-200">
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-sky-50 text-sky-900 uppercase text-xs font-bold select-none">
                             <tr>
                                 <th class="px-4 py-3.5 text-left">
-                                    <a href="{{ route('admin.dashboard', ['sort' => 'nama', 'direction' => $nextDir('nama')]) }}" class="inline-flex items-center gap-1 hover:text-sky-600">
-                                        Nama Pembeli <span class="text-[10px]">{{ $arrow('nama') }}</span>
-                                    </a>
+                                    <button type="button" @click="toggleSort('nama')" class="inline-flex items-center gap-1 hover:text-sky-600 uppercase font-bold">
+                                        <span>Nama Pembeli</span>
+                                        <span class="text-[10px]" x-text="sortCol === 'nama' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'"></span>
+                                    </button>
                                 </th>
                                 <th class="px-4 py-3.5 text-left">
-                                    <a href="{{ route('admin.dashboard', ['sort' => 'email', 'direction' => $nextDir('email')]) }}" class="inline-flex items-center gap-1 hover:text-sky-600">
-                                        Email <span class="text-[10px]">{{ $arrow('email') }}</span>
-                                    </a>
+                                    <button type="button" @click="toggleSort('email')" class="inline-flex items-center gap-1 hover:text-sky-600 uppercase font-bold">
+                                        <span>Email</span>
+                                        <span class="text-[10px]" x-text="sortCol === 'email' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'"></span>
+                                    </button>
                                 </th>
                                 <th class="px-4 py-3.5 text-left">
-                                    <a href="{{ route('admin.dashboard', ['sort' => 'status', 'direction' => $nextDir('status')]) }}" class="inline-flex items-center gap-1 hover:text-sky-600">
-                                        Status Akun <span class="text-[10px]">{{ $arrow('status') }}</span>
-                                    </a>
+                                    <button type="button" @click="toggleSort('status')" class="inline-flex items-center gap-1 hover:text-sky-600 uppercase font-bold">
+                                        <span>Status Akun</span>
+                                        <span class="text-[10px]" x-text="sortCol === 'status' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'"></span>
+                                    </button>
                                 </th>
                                 <th class="px-4 py-3.5 text-left">
-                                    <a href="{{ route('admin.dashboard', ['sort' => 'waktu', 'direction' => $nextDir('waktu')]) }}" class="inline-flex items-center gap-1 hover:text-sky-600">
-                                        Waktu Daftar / Verifikasi <span class="text-[10px]">{{ $arrow('waktu') }}</span>
-                                    </a>
+                                    <button type="button" @click="toggleSort('waktu')" class="inline-flex items-center gap-1 hover:text-sky-600 uppercase font-bold">
+                                        <span>Waktu Daftar / Verifikasi</span>
+                                        <span class="text-[10px]" x-text="sortCol === 'waktu' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'"></span>
+                                    </button>
                                 </th>
                                 <th class="px-4 py-3.5 text-left">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 bg-white">
-                            @forelse($pembeli as $user)
+                            <template x-if="sortedUsers.length === 0">
+                                <tr>
+                                    <td colspan="5" class="px-4 py-8 text-center text-gray-500">Belum ada pembeli yang mendaftar.</td>
+                                </tr>
+                            </template>
+
+                            <template x-for="user in sortedUsers" :key="user.id">
                                 <tr class="hover:bg-sky-50/40 transition">
-                                    <td class="px-4 py-3.5 font-semibold text-gray-800">{{ $user->name }}</td>
-                                    <td class="px-4 py-3.5 text-gray-600">{{ $user->email }}</td>
+                                    <td class="px-4 py-3.5 font-semibold text-gray-800" x-text="user.name"></td>
+                                    <td class="px-4 py-3.5 text-gray-600" x-text="user.email"></td>
                                     <td class="px-4 py-3.5">
-                                        <span class="px-2.5 py-1 text-xs rounded-full font-bold
-                                            {{ $user->status_akun === 'diterima' ? 'bg-emerald-100 text-emerald-700' : ($user->status_akun === 'ditolak' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700') }}">
-                                            {{ ucfirst($user->status_akun) }}
+                                        <span class="px-2.5 py-1 text-xs rounded-full font-bold capitalize"
+                                              :class="user.status_akun === 'diterima' ? 'bg-emerald-100 text-emerald-700' : (user.status_akun === 'ditolak' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700')"
+                                              x-text="user.status_akun">
                                         </span>
                                     </td>
                                     <td class="px-4 py-3.5 text-xs text-gray-600">
-                                        @if($user->status_akun === 'pending')
-                                            <span class="block font-semibold text-gray-700">Didaftarkan:</span>
-                                            {{ $user->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB
-                                        @else
-                                            <span class="block font-semibold text-sky-700">Diverifikasi ({{ ucfirst($user->status_akun) }}):</span>
-                                            {{ $user->updated_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB
-                                        @endif
+                                        <span class="block font-semibold"
+                                              :class="user.status_akun === 'pending' ? 'text-gray-700' : 'text-sky-700'"
+                                              x-text="user.waktu_label"></span>
+                                        <span x-text="user.waktu_text"></span>
                                     </td>
                                     <td class="px-4 py-3.5">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <form action="{{ route('admin.verifikasi.akun', $user->id) }}" method="POST">
+                                            <form :action="user.url_verifikasi" method="POST">
                                                 @csrf @method('PATCH')
                                                 <input type="hidden" name="status_akun" value="diterima">
                                                 <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow-sm transition">
                                                     Terima
                                                 </button>
                                             </form>
-                                            <form action="{{ route('admin.verifikasi.akun', $user->id) }}" method="POST">
+                                            <form :action="user.url_verifikasi" method="POST">
                                                 @csrf @method('PATCH')
                                                 <input type="hidden" name="status_akun" value="ditolak">
                                                 <button type="submit" class="bg-gray-500 hover:bg-gray-600 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow-sm transition">
                                                     Tolak
                                                 </button>
                                             </form>
-                                            <form action="{{ route('admin.hapus.akun', $user->id) }}" method="POST" class="form-hapus-akun" data-nama="{{ $user->name }}">
+                                            <form :action="user.url_hapus" method="POST"
+                                                  @submit.prevent="
+                                                    Swal.fire({
+                                                        title: 'Hapus Akun Pembeli?',
+                                                        text: `Akun &quot;${user.name}&quot; beserta seluruh data terkait akan dihapus permanen!`,
+                                                        icon: 'warning',
+                                                        showCancelButton: true,
+                                                        confirmButtonColor: '#ef4444',
+                                                        cancelButtonColor: '#6b7280',
+                                                        confirmButtonText: 'Ya, Hapus Akun',
+                                                        cancelButtonText: 'Batal'
+                                                    }).then((res) => { if (res.isConfirmed) $el.submit(); });
+                                                  ">
                                                 @csrf @method('DELETE')
                                                 <button type="submit" class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow-sm transition">
                                                     Delete
@@ -180,9 +243,7 @@
                                         </div>
                                     </td>
                                 </tr>
-                            @empty
-                                <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Belum ada pembeli yang mendaftar.</td></tr>
-                            @endforelse
+                            </template>
                         </tbody>
                     </table>
                 </div>
