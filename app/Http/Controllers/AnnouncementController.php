@@ -51,6 +51,36 @@ class AnnouncementController extends Controller
                      ->with('active_tab', 'pengumuman');
     }
 
+    public function updateWelcomeBanner(Request $request)
+    {
+        $request->validate([
+            'welcome_banner' => 'required|image|mimes:jpeg,png,jpg,webp|max:3072',
+        ], [
+            'welcome_banner.required' => 'Pilih file gambar banner terlebih dahulu.',
+            'welcome_banner.image'    => 'File harus berupa gambar.',
+            'welcome_banner.max'      => 'Ukuran banner maksimal 3MB.',
+        ]);
+
+        // Hapus banner lama jika ada, lalu simpan dengan nama tetap agar mudah dideteksi
+        Storage::disk('public')->delete('banners/welcome-banner.jpg');
+        $request->file('welcome_banner')->storeAs('banners', 'welcome-banner.jpg', 'public');
+
+        return back()->with([
+            'success'    => 'Banner utama (Welcome) berhasil diperbarui!',
+            'active_tab' => 'pengumuman',
+        ]);
+    }
+
+    public function destroyWelcomeBanner()
+    {
+        Storage::disk('public')->delete('banners/welcome-banner.jpg');
+
+        return back()->with([
+            'success'    => 'Banner utama dikembalikan ke tampilan default.',
+            'active_tab' => 'pengumuman',
+        ]);
+    }
+
     public function update(Request $request, Announcement $announcement)
     {
         $request->validate([

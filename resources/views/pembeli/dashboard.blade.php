@@ -5,6 +5,13 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 
+    @php
+        $hasWelcomeBanner = \Illuminate\Support\Facades\Storage::disk('public')->exists('banners/welcome-banner.jpg');
+        $welcomeBannerUrl = $hasWelcomeBanner
+            ? asset('storage/banners/welcome-banner.jpg') . '?v=' . filemtime(storage_path('app/public/banners/welcome-banner.jpg'))
+            : null;
+    @endphp
+
     <div class="bg-sky-50/60 min-h-screen">
 
         <!-- SECTION 1: BERANDA & ANNOUNCEMENT -->
@@ -34,9 +41,16 @@
             <div class="absolute inset-0 z-0 flex transition-transform duration-700 ease-in-out"
                  :style="`transform: translateX(-${activeSlide * 100}%)`">
 
+                <!-- SLIDE 0: WELCOME TO FORGET-ME-NOT -->
                 <div class="relative w-full h-full shrink-0 flex items-center bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700 overflow-hidden">
-                    <div class="absolute -top-24 -left-24 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-                    <div class="absolute bottom-0 right-10 w-[30rem] h-[30rem] bg-sky-300/15 rounded-full blur-3xl pointer-events-none"></div>
+                    @if($hasWelcomeBanner)
+                        <img src="{{ $welcomeBannerUrl }}" alt="Welcome to Forget-Me-Not" class="absolute inset-0 w-full h-full object-cover object-center">
+                        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-sky-950/50 to-transparent"></div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/20"></div>
+                    @else
+                        <div class="absolute -top-24 -left-24 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
+                        <div class="absolute bottom-0 right-10 w-[30rem] h-[30rem] bg-sky-300/15 rounded-full blur-3xl pointer-events-none"></div>
+                    @endif
 
                     <div class="relative z-10 w-full px-6 sm:px-12 lg:px-16 py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                         <div class="lg:col-span-7 space-y-5">
@@ -91,6 +105,7 @@
                     </div>
                 </div>
 
+                <!-- SLIDE 1..N: PENGUMUMAN DARI ADMIN -->
                 @foreach($announcements as $index => $item)
                     @php
                         $slideIdx = $index + 1;
@@ -148,9 +163,19 @@
                             @if($hasMedia)
                                 <div class="lg:col-span-6">
                                     @if($isLocalVideo)
-                                        <div x-effect="if (activeSlide === {{ $slideIdx }}) { $refs.slideVideo.currentTime = 0; $refs.slideVideo.play().catch(() => {}); } else { $refs.slideVideo.pause(); }"
+                                        <div x-effect="
+                                                const vid = $refs.slideVideo{{ $slideIdx }};
+                                                if (!vid) return;
+                                                if (activeSlide === {{ $slideIdx }}) {
+                                                    vid.muted = true;
+                                                    vid.currentTime = 0;
+                                                    vid.play().catch(() => {});
+                                                } else {
+                                                    vid.pause();
+                                                }
+                                             "
                                              class="rounded-2xl overflow-hidden shadow-2xl border-2 border-white/30 bg-slate-950 aspect-video w-full">
-                                            <video x-ref="slideVideo" muted loop playsinline controls class="w-full h-full object-cover">
+                                            <video x-ref="slideVideo{{ $slideIdx }}" preload="auto" muted loop playsinline controls class="w-full h-full object-cover">
                                                 <source src="{{ asset($rawVideo) }}" type="video/mp4">
                                             </video>
                                         </div>
@@ -178,25 +203,27 @@
                 @endforeach
             </div>
 
-            <div class="relative z-20 w-full px-4 sm:px-8 lg:px-10 pt-6 pointer-events-none">
-                <div class="pointer-events-auto inline-flex flex-wrap items-center gap-3 bg-slate-900/25 backdrop-blur-md border border-white/30 px-4 py-2 rounded-full text-xs sm:text-sm shadow-sm text-white">
-                    <span>Halo, <strong>{{ $user->name }}</strong></span>
-                    <span class="opacity-50">|</span>
-                    @if($user->status_akun === 'diterima')
-                        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white text-sky-700 font-extrabold shadow-sm">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Akun Terverifikasi
-                        </span>
-                    @elseif($user->status_akun === 'pending')
-                        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/90 text-gray-700 font-extrabold shadow-sm">
-                            <span class="w-2 h-2 rounded-full bg-gray-400"></span> Menunggu Verifikasi Admin
-                        </span>
-                    @else
-                        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-red-600 text-white font-extrabold shadow-sm">
-                            <span class="w-2 h-2 rounded-full bg-white"></span> Pendaftaran Ditolak
-                        </span>
-                    @endif
+            @auth
+                <div class="relative z-20 w-full px-4 sm:px-8 lg:px-10 pt-6 pointer-events-none">
+                    <div class="pointer-events-auto inline-flex flex-wrap items-center gap-3 bg-slate-900/25 backdrop-blur-md border border-white/30 px-4 py-2 rounded-full text-xs sm:text-sm shadow-sm text-white">
+                        <span>Halo, <strong>{{ $user->name }}</strong></span>
+                        <span class="opacity-50">|</span>
+                        @if($user->status_akun === 'diterima')
+                            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white text-sky-700 font-extrabold shadow-sm">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Akun Terverifikasi
+                            </span>
+                        @elseif($user->status_akun === 'pending')
+                            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/90 text-gray-700 font-extrabold shadow-sm">
+                                <span class="w-2 h-2 rounded-full bg-gray-400"></span> Menunggu Verifikasi Admin
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-red-600 text-white font-extrabold shadow-sm">
+                                <span class="w-2 h-2 rounded-full bg-white"></span> Pendaftaran Ditolak
+                            </span>
+                        @endif
+                    </div>
                 </div>
-            </div>
+            @endauth
 
             @if($announcements->count() > 0)
                 <button type="button" @click="prev()" aria-label="Slide Sebelumnya"
@@ -217,8 +244,16 @@
                 <div class="flex items-center gap-3 no-scrollbar overflow-x-auto py-1 px-1">
                     <button type="button" @click="goTo(0)"
                             :class="activeSlide === 0 ? 'ring-2 ring-white scale-105 opacity-100' : 'opacity-65 hover:opacity-95'"
-                            class="relative w-24 h-14 sm:w-28 sm:h-16 rounded-xl overflow-hidden bg-gradient-to-br from-sky-400 to-blue-600 border border-white/40 shadow-lg shrink-0 transition-all duration-200 p-2 flex items-end text-left">
-                        <span class="text-[10px] font-extrabold text-white leading-tight">Welcome</span>
+                            class="relative w-24 h-14 sm:w-28 sm:h-16 rounded-xl overflow-hidden bg-gradient-to-br from-sky-400 to-blue-600 border border-white/40 shadow-lg shrink-0 transition-all duration-200 text-left">
+                        @if($hasWelcomeBanner)
+                            <img src="{{ $welcomeBannerUrl }}" alt="Welcome" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-black/25"></div>
+                            <span class="relative z-10 p-2 block text-[10px] font-extrabold text-white leading-tight">Welcome</span>
+                        @else
+                            <div class="w-full h-full p-2 flex items-end">
+                                <span class="text-[10px] font-extrabold text-white leading-tight">Welcome</span>
+                            </div>
+                        @endif
                         <div x-show="activeSlide === 0" class="absolute bottom-0 inset-x-0 h-1 bg-white"></div>
                     </button>
 
@@ -255,24 +290,37 @@
                     orderModal: false,
                     selectedProduct: { id: null, nama: "", harga: 0, stok: 0, deskripsi: "", gambar: "" },
                     qty: 1,
-                    phone: "{{ $user->no_telepon ?? "" }}",
+                    phone: "{{ optional($user)->no_telepon ?? "" }}",
                     pickupTime: "",
                     get hasSearchResult() {
                         const q = this.search.trim().toLowerCase();
                         return q === "" ? this.productNames.length > 0 : this.productNames.some(n => n.includes(q));
                     },
                     openOrder(product) {
-                        @if($user->status_akun !== "diterima")
-                            Swal.fire({ icon: "warning", title: "Akun Belum Diverifikasi", text: "Anda baru dapat memesan bunga setelah akun Anda disetujui oleh Admin.", confirmButtonColor: "#0284c7" });
+                        @guest
+                            Swal.fire({
+                                icon: "info",
+                                title: "Silakan Login Terlebih Dahulu",
+                                text: "Anda perlu masuk ke akun pembeli untuk memesan bunga.",
+                                showCancelButton: true,
+                                confirmButtonColor: "#0284c7",
+                                confirmButtonText: "Ke Halaman Login",
+                                cancelButtonText: "Nanti Saja"
+                            }).then(res => { if (res.isConfirmed) window.location.href = "{{ route('login') }}"; });
                             return;
-                        @endif
-                        if (product.stok < 1) {
-                            Swal.fire({ icon: "error", title: "Stok Habis", text: "Maaf, stok bunga ini sedang kosong.", confirmButtonColor: "#0284c7" });
-                            return;
-                        }
-                        this.selectedProduct = product;
-                        this.qty = 1;
-                        this.orderModal = true;
+                        @else
+                            @if($user->status_akun !== "diterima")
+                                Swal.fire({ icon: "warning", title: "Akun Belum Diverifikasi", text: "Anda baru dapat memesan bunga setelah akun Anda disetujui oleh Admin.", confirmButtonColor: "#0284c7" });
+                                return;
+                            @endif
+                            if (product.stok < 1) {
+                                Swal.fire({ icon: "error", title: "Stok Habis", text: "Maaf, stok bunga ini sedang kosong.", confirmButtonColor: "#0284c7" });
+                                return;
+                            }
+                            this.selectedProduct = product;
+                            this.qty = 1;
+                            this.orderModal = true;
+                        @endguest
                     }
                  }'
                  class="w-full min-h-[calc(100vh-5rem)] flex flex-col justify-start py-14 px-6 sm:px-10 lg:px-14 bg-white border-t border-sky-100 scroll-mt-20">
@@ -377,244 +425,248 @@
                 @endif
             </div>
 
-            <div x-show="orderModal" x-transition.opacity style="display: none;"
-                 class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-                <div @click.away="orderModal = false" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-sky-100 overflow-hidden">
-                    <div class="relative h-52 bg-gray-100">
-                        <img :src="selectedProduct.gambar" :alt="selectedProduct.nama" class="w-full h-full object-cover">
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent"></div>
-                        <button type="button" @click="orderModal = false" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-700 font-bold flex items-center justify-center shadow">✕</button>
-                        <div class="absolute bottom-4 left-6 right-6 text-white">
-                            <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-xs font-bold">Stok Tersedia: <span x-text="selectedProduct.stok"></span></span>
-                            <h3 class="text-2xl font-extrabold mt-1" x-text="selectedProduct.nama"></h3>
-                            <p class="text-sky-200 font-bold text-base">Rp <span x-text="Number(selectedProduct.harga).toLocaleString('id-ID')"></span> / buket</p>
+            @auth
+                <div x-show="orderModal" x-transition.opacity style="display: none;"
+                     class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+                    <div @click.away="orderModal = false" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-sky-100 overflow-hidden">
+                        <div class="relative h-52 bg-gray-100">
+                            <img :src="selectedProduct.gambar" :alt="selectedProduct.nama" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent"></div>
+                            <button type="button" @click="orderModal = false" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-700 font-bold flex items-center justify-center shadow">✕</button>
+                            <div class="absolute bottom-4 left-6 right-6 text-white">
+                                <span class="px-2.5 py-0.5 rounded-full bg-sky-500/90 text-xs font-bold">Stok Tersedia: <span x-text="selectedProduct.stok"></span></span>
+                                <h3 class="text-2xl font-extrabold mt-1" x-text="selectedProduct.nama"></h3>
+                                <p class="text-sky-200 font-bold text-base">Rp <span x-text="Number(selectedProduct.harga).toLocaleString('id-ID')"></span> / buket</p>
+                            </div>
                         </div>
-                    </div>
 
-                    <form action="{{ route('pembeli.order.store') }}" method="POST" class="p-6 space-y-4">
-                        @csrf
-                        <input type="hidden" name="product_id" :value="selectedProduct.id">
-                        <p class="text-xs text-gray-500 bg-sky-50 p-3 rounded-xl border border-sky-100" x-text="selectedProduct.deskripsi"></p>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Jumlah Bunga yang Dipesan</label>
-                            <input type="number" name="jumlah" x-model="qty" min="1" :max="selectedProduct.stok" required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm py-2.5 px-3.5">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Kapan Bunga Akan Diambil</label>
-                            <input type="datetime-local" name="waktu_pengambilan" x-model="pickupTime" required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm py-2.5 px-3.5">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Nomor Telepon / WhatsApp <span class="text-xs font-normal text-gray-400">(Dapat diubah jika diperlukan)</span></label>
-                            <input type="tel" name="no_telepon" x-model="phone" required placeholder="Contoh: 081234567890" class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm py-2.5 px-3.5">
-                        </div>
-                        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
-                            <span class="text-sm font-semibold text-gray-600">Total Pembayaran:</span>
-                            <span class="text-xl font-extrabold text-sky-600">Rp <span x-text="Number(selectedProduct.harga * (qty || 1)).toLocaleString('id-ID')"></span></span>
-                        </div>
-                        <div class="flex gap-3 pt-2">
-                            <button type="button" @click="orderModal = false" class="w-1/3 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold py-3 rounded-xl transition">Batal</button>
-                            <button type="submit" class="w-2/3 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-sm font-bold py-3 rounded-xl shadow-md transition">Konfirmasi Pesanan</button>
-                        </div>
-                    </form>
+                        <form action="{{ route('pembeli.order.store') }}" method="POST" class="p-6 space-y-4">
+                            @csrf
+                            <input type="hidden" name="product_id" :value="selectedProduct.id">
+                            <p class="text-xs text-gray-500 bg-sky-50 p-3 rounded-xl border border-sky-100" x-text="selectedProduct.deskripsi"></p>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-1">Jumlah Bunga yang Dipesan</label>
+                                <input type="number" name="jumlah" x-model="qty" min="1" :max="selectedProduct.stok" required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm py-2.5 px-3.5">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-1">Kapan Bunga Akan Diambil</label>
+                                <input type="datetime-local" name="waktu_pengambilan" x-model="pickupTime" required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm py-2.5 px-3.5">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-1">Nomor Telepon / WhatsApp <span class="text-xs font-normal text-gray-400">(Dapat diubah jika diperlukan)</span></label>
+                                <input type="tel" name="no_telepon" x-model="phone" required placeholder="Contoh: 081234567890" class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm py-2.5 px-3.5">
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+                                <span class="text-sm font-semibold text-gray-600">Total Pembayaran:</span>
+                                <span class="text-xl font-extrabold text-sky-600">Rp <span x-text="Number(selectedProduct.harga * (qty || 1)).toLocaleString('id-ID')"></span></span>
+                            </div>
+                            <div class="flex gap-3 pt-2">
+                                <button type="button" @click="orderModal = false" class="w-1/3 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold py-3 rounded-xl transition">Batal</button>
+                                <button type="submit" class="w-2/3 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-sm font-bold py-3 rounded-xl shadow-md transition">Konfirmasi Pesanan</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-            </div>
+            @endauth
         </section>
 
         <!-- SECTION 3: RIWAYAT PESANAN & PEMBAYARAN -->
-        @php
-            $counts = [
-                'semua'          => $orders->count(),
-                'perlu_tindakan' => $orders->where('status_pesanan', 'diterima')->whereIn('status_pembayaran', ['belum_bayar', 'ditolak'])->count(),
-                'proses'         => $orders->filter(fn($o) => $o->status_pesanan === 'pending' || $o->status_pembayaran === 'menunggu_verifikasi')->count(),
-                'selesai'        => $orders->where('status_pembayaran', 'diterima')->count(),
-                'ditolak'        => $orders->where('status_pesanan', 'ditolak')->count(),
-            ];
-            $posCounters = array_fill_keys(array_keys($counts), 0);
-        @endphp
+        @auth
+            @php
+                $counts = [
+                    'semua'          => $orders->count(),
+                    'perlu_tindakan' => $orders->where('status_pesanan', 'diterima')->whereIn('status_pembayaran', ['belum_bayar', 'ditolak'])->count(),
+                    'proses'         => $orders->filter(fn($o) => $o->status_pesanan === 'pending' || $o->status_pembayaran === 'menunggu_verifikasi')->count(),
+                    'selesai'        => $orders->where('status_pembayaran', 'diterima')->count(),
+                    'ditolak'        => $orders->where('status_pesanan', 'ditolak')->count(),
+                ];
+                $posCounters = array_fill_keys(array_keys($counts), 0);
+            @endphp
 
-        <section id="riwayat-pesanan"
-                 x-data='{
-                    filterStatus: "semua",
-                    showAllOrders: false,
-                    counts: @json($counts),
-                    emptyMessages: {
-                        semua: ["Belum Ada Pesanan", "Anda belum memiliki riwayat pesanan bunga. Silakan pilih rangkaian bunga favorit Anda pada katalog di atas."],
-                        perlu_tindakan: ["Tidak Ada Pesanan yang Perlu Dibayar", "Saat ini tidak ada tagihan yang menunggu pembayaran. Form unggah bukti bayar akan muncul di sini setelah pesanan disetujui Admin."],
-                        proses: ["Tidak Ada Pesanan yang Sedang Diproses", "Tidak ada pesanan baru maupun bukti pembayaran yang sedang menunggu verifikasi dari Admin."],
-                        selesai: ["Belum Ada Pesanan yang Selesai", "Pesanan dengan pembayaran yang telah terverifikasi lunas akan ditampilkan pada bagian ini."],
-                        ditolak: ["Tidak Ada Pesanan yang Ditolak", "Tidak ada pesanan yang ditolak oleh Admin."]
-                    },
-                    setFilter(s) { this.filterStatus = s; this.showAllOrders = false; }
-                 }'
-                 class="w-full min-h-[calc(100vh-5rem)] flex flex-col justify-start py-14 px-6 sm:px-10 lg:px-14 bg-sky-50/70 border-t border-sky-100 scroll-mt-20">
+            <section id="riwayat-pesanan"
+                     x-data='{
+                        filterStatus: "semua",
+                        showAllOrders: false,
+                        counts: @json($counts),
+                        emptyMessages: {
+                            semua: ["Belum Ada Pesanan", "Anda belum memiliki riwayat pesanan bunga. Silakan pilih rangkaian bunga favorit Anda pada katalog di atas."],
+                            perlu_tindakan: ["Tidak Ada Pesanan yang Perlu Dibayar", "Saat ini tidak ada tagihan yang menunggu pembayaran. Form unggah bukti bayar akan muncul di sini setelah pesanan disetujui Admin."],
+                            proses: ["Tidak Ada Pesanan yang Sedang Diproses", "Tidak ada pesanan baru maupun bukti pembayaran yang sedang menunggu verifikasi dari Admin."],
+                            selesai: ["Belum Ada Pesanan yang Selesai", "Pesanan dengan pembayaran yang telah terverifikasi lunas akan ditampilkan pada bagian ini."],
+                            ditolak: ["Tidak Ada Pesanan yang Ditolak", "Tidak ada pesanan yang ditolak oleh Admin."]
+                        },
+                        setFilter(s) { this.filterStatus = s; this.showAllOrders = false; }
+                     }'
+                     class="w-full min-h-[calc(100vh-5rem)] flex flex-col justify-start py-14 px-6 sm:px-10 lg:px-14 bg-sky-50/70 border-t border-sky-100 scroll-mt-20">
 
-            <div class="w-full max-w-[1440px] mx-auto space-y-8">
-                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                    <div>
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Transaksi Anda</span>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">Riwayat Pesanan & Pembayaran</h2>
-                        <p class="text-sm text-gray-500 mt-1">Pantau status persetujuan pesanan dan unggah bukti pembayaran setelah pesanan diterima Admin.</p>
+                <div class="w-full max-w-[1440px] mx-auto space-y-8">
+                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Transaksi Anda</span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">Riwayat Pesanan & Pembayaran</h2>
+                            <p class="text-sm text-gray-500 mt-1">Pantau status persetujuan pesanan dan unggah bukti pembayaran setelah pesanan diterima Admin.</p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-sky-100 shadow-sm self-start lg:self-auto">
+                            @foreach(['semua' => 'Semua', 'perlu_tindakan' => 'Perlu Bayar', 'proses' => 'Diproses', 'selesai' => 'Selesai'] as $key => $label)
+                                <button type="button" @click="setFilter('{{ $key }}')"
+                                        :class="filterStatus === '{{ $key }}' ? 'bg-sky-600 text-white shadow-sm' : 'text-gray-600 hover:bg-sky-50'"
+                                        class="px-4 py-2 rounded-xl text-xs font-bold transition">
+                                    {{ $label }} ({{ $counts[$key] }})
+                                </button>
+                            @endforeach
+                            @if($counts['ditolak'] > 0)
+                                <button type="button" @click="setFilter('ditolak')"
+                                        :class="filterStatus === 'ditolak' ? 'bg-sky-600 text-white shadow-sm' : 'text-gray-600 hover:bg-sky-50'"
+                                        class="px-4 py-2 rounded-xl text-xs font-bold transition">
+                                    Ditolak ({{ $counts['ditolak'] }})
+                                </button>
+                            @endif
+                        </div>
                     </div>
 
-                    <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-sky-100 shadow-sm self-start lg:self-auto">
-                        @foreach(['semua' => 'Semua', 'perlu_tindakan' => 'Perlu Bayar', 'proses' => 'Diproses', 'selesai' => 'Selesai'] as $key => $label)
-                            <button type="button" @click="setFilter('{{ $key }}')"
-                                    :class="filterStatus === '{{ $key }}' ? 'bg-sky-600 text-white shadow-sm' : 'text-gray-600 hover:bg-sky-50'"
-                                    class="px-4 py-2 rounded-xl text-xs font-bold transition">
-                                {{ $label }} ({{ $counts[$key] }})
-                            </button>
-                        @endforeach
-                        @if($counts['ditolak'] > 0)
-                            <button type="button" @click="setFilter('ditolak')"
-                                    :class="filterStatus === 'ditolak' ? 'bg-sky-600 text-white shadow-sm' : 'text-gray-600 hover:bg-sky-50'"
-                                    class="px-4 py-2 rounded-xl text-xs font-bold transition">
-                                Ditolak ({{ $counts['ditolak'] }})
-                            </button>
-                        @endif
+                    <div x-show="counts[filterStatus] === 0" style="display: none;"
+                         class="bg-white rounded-3xl border border-sky-100 p-12 text-center shadow-sm">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-50 text-sky-500 flex items-center justify-center mb-4">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-gray-800" x-text="emptyMessages[filterStatus][0]"></h3>
+                        <p class="text-sm text-gray-500 mt-1 max-w-md mx-auto" x-text="emptyMessages[filterStatus][1]"></p>
+                        <a href="#katalog" class="inline-flex items-center gap-2 mt-6 px-6 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm transition">
+                            Lihat Katalog Bunga ↑
+                        </a>
                     </div>
-                </div>
 
-                <div x-show="counts[filterStatus] === 0" style="display: none;"
-                     class="bg-white rounded-3xl border border-sky-100 p-12 text-center shadow-sm">
-                    <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-50 text-sky-500 flex items-center justify-center mb-4">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                    </div>
-                    <h3 class="text-lg font-extrabold text-gray-800" x-text="emptyMessages[filterStatus][0]"></h3>
-                    <p class="text-sm text-gray-500 mt-1 max-w-md mx-auto" x-text="emptyMessages[filterStatus][1]"></p>
-                    <a href="#katalog" class="inline-flex items-center gap-2 mt-6 px-6 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm transition">
-                        Lihat Katalog Bunga ↑
-                    </a>
-                </div>
+                    @if($orders->isNotEmpty())
+                        <div x-show="counts[filterStatus] > 0" class="space-y-6">
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                @foreach($orders as $order)
+                                    @php
+                                        $kategori = match (true) {
+                                            $order->status_pembayaran === 'diterima' => 'selesai',
+                                            $order->status_pesanan === 'diterima' && in_array($order->status_pembayaran, ['belum_bayar', 'ditolak']) => 'perlu_tindakan',
+                                            $order->status_pesanan === 'ditolak' => 'ditolak',
+                                            default => 'proses',
+                                        };
+                                        $posSemua = $posCounters['semua']++;
+                                        $posKategori = $posCounters[$kategori]++;
+                                    @endphp
 
-                @if($orders->isNotEmpty())
-                    <div x-show="counts[filterStatus] > 0" class="space-y-6">
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            @foreach($orders as $order)
-                                @php
-                                    $kategori = match (true) {
-                                        $order->status_pembayaran === 'diterima' => 'selesai',
-                                        $order->status_pesanan === 'diterima' && in_array($order->status_pembayaran, ['belum_bayar', 'ditolak']) => 'perlu_tindakan',
-                                        $order->status_pesanan === 'ditolak' => 'ditolak',
-                                        default => 'proses',
-                                    };
-                                    $posSemua = $posCounters['semua']++;
-                                    $posKategori = $posCounters[$kategori]++;
-                                @endphp
+                                    <div x-show="(filterStatus === 'semua' && (showAllOrders || {{ $posSemua }} < 4)) || (filterStatus === '{{ $kategori }}' && (showAllOrders || {{ $posKategori }} < 4))"
+                                         class="bg-white rounded-3xl border border-sky-100 shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden flex flex-col justify-between">
+                                        <div>
+                                            <div class="px-6 py-4 bg-sky-50/60 border-b border-sky-100 flex flex-wrap items-center justify-between gap-2">
+                                                <div class="flex items-center gap-2.5 text-xs">
+                                                    <span class="font-extrabold text-sky-800 bg-sky-100 px-2.5 py-1 rounded-lg">Pesanan #{{ $order->id }}</span>
+                                                    <span class="text-gray-500 font-medium">{{ $order->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</span>
+                                                </div>
 
-                                <div x-show="(filterStatus === 'semua' && (showAllOrders || {{ $posSemua }} < 4)) || (filterStatus === '{{ $kategori }}' && (showAllOrders || {{ $posKategori }} < 4))"
-                                     class="bg-white rounded-3xl border border-sky-100 shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden flex flex-col justify-between">
-                                    <div>
-                                        <div class="px-6 py-4 bg-sky-50/60 border-b border-sky-100 flex flex-wrap items-center justify-between gap-2">
-                                            <div class="flex items-center gap-2.5 text-xs">
-                                                <span class="font-extrabold text-sky-800 bg-sky-100 px-2.5 py-1 rounded-lg">Pesanan #{{ $order->id }}</span>
-                                                <span class="text-gray-500 font-medium">{{ $order->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</span>
+                                                @if($order->status_pembayaran === 'diterima')
+                                                    <span class="px-3 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700 font-extrabold">Lunas & Siap Diambil</span>
+                                                @elseif($order->status_pesanan === 'ditolak')
+                                                    <span class="px-3 py-1 text-xs rounded-full bg-red-100 text-red-700 font-extrabold">Pesanan Ditolak</span>
+                                                @elseif($order->status_pembayaran === 'ditolak')
+                                                    <span class="px-3 py-1 text-xs rounded-full bg-red-100 text-red-700 font-extrabold">Bukti Bayar Ditolak</span>
+                                                @elseif($order->status_pembayaran === 'menunggu_verifikasi')
+                                                    <span class="px-3 py-1 text-xs rounded-full bg-sky-100 text-sky-700 font-extrabold">Verifikasi Pembayaran</span>
+                                                @elseif($order->status_pesanan === 'diterima')
+                                                    <span class="px-3 py-1 text-xs rounded-full bg-sky-600 text-white font-extrabold">Menunggu Pembayaran</span>
+                                                @else
+                                                    <span class="px-3 py-1 text-xs rounded-full bg-gray-100 text-gray-700 font-extrabold">Menunggu Persetujuan Admin</span>
+                                                @endif
                                             </div>
 
-                                            @if($order->status_pembayaran === 'diterima')
-                                                <span class="px-3 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700 font-extrabold">Lunas & Siap Diambil</span>
+                                            <div class="p-6 flex flex-col sm:flex-row gap-5 items-start">
+                                                <img src="{{ asset('storage/' . $order->product->gambar) }}" alt="{{ $order->product->nama_bunga }}"
+                                                     class="w-full sm:w-28 h-36 sm:h-28 object-cover rounded-2xl border border-sky-100 shrink-0">
+                                                <div class="flex-1 w-full space-y-2">
+                                                    <div class="flex flex-wrap items-start justify-between gap-2">
+                                                        <div>
+                                                            <h3 class="text-lg font-extrabold text-gray-900">{{ $order->product->nama_bunga }}</h3>
+                                                            <p class="text-xs text-gray-500">{{ $order->jumlah }} buket × Rp {{ number_format($order->product->harga, 0, ',', '.') }}</p>
+                                                        </div>
+                                                        <div class="text-left sm:text-right">
+                                                            <span class="text-[11px] uppercase font-bold text-gray-400 block">Total Harga</span>
+                                                            <span class="text-lg font-extrabold text-sky-600">Rp {{ number_format($order->total_harga, 0, ',', '.') }}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                                        <div>
+                                                            <span class="font-bold text-gray-700 block">Waktu Pengambilan:</span>
+                                                            <span>{{ $order->waktu_pengambilan ? $order->waktu_pengambilan->format('d M Y, H:i') . ' WIB' : '-' }}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span class="font-bold text-gray-700 block">No. Telepon / WA:</span>
+                                                            <span>{{ $order->no_telepon ?? ($user->no_telepon ?? '-') }}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="px-6 pb-4 grid grid-cols-3 gap-2 text-[11px] font-bold text-center">
+                                                <div class="py-1.5 px-2 rounded-lg {{ $order->status_pesanan === 'diterima' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($order->status_pesanan === 'ditolak' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-sky-50 text-sky-700 border border-sky-200') }}">
+                                                    1. Pesanan: {{ ucfirst($order->status_pesanan) }}
+                                                </div>
+                                                <div class="py-1.5 px-2 rounded-lg {{ in_array($order->status_pembayaran, ['menunggu_verifikasi', 'diterima']) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($order->status_pembayaran === 'ditolak' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-gray-50 text-gray-500 border border-gray-200') }}">
+                                                    2. Bukti: {{ $order->bukti_pembayaran ? 'Terunggah' : 'Belum Ada' }}
+                                                </div>
+                                                <div class="py-1.5 px-2 rounded-lg {{ $order->status_pembayaran === 'diterima' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-50 text-gray-500 border border-gray-200' }}">
+                                                    3. Bayar: {{ $order->status_pembayaran === 'diterima' ? 'Diterima' : 'Belum Lunas' }}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="px-6 py-4 bg-gray-50/80 border-t border-gray-100">
+                                            @if($order->status_pesanan === 'diterima' && in_array($order->status_pembayaran, ['belum_bayar', 'ditolak']))
+                                                <form action="{{ route('pembeli.order.bayar', $order->id) }}" method="POST" enctype="multipart/form-data" class="space-y-2.5">
+                                                    @csrf
+                                                    <label class="block text-xs font-extrabold text-sky-800">
+                                                        {{ $order->status_pembayaran === 'ditolak' ? 'Unggah Ulang Bukti Pembayaran:' : 'Unggah Bukti Pembayaran (JPG/PNG, maks 2MB):' }}
+                                                    </label>
+                                                    <div class="flex flex-col sm:flex-row gap-2.5">
+                                                        <input type="file" name="bukti_pembayaran" accept="image/*" required
+                                                               class="flex-1 text-xs text-gray-600 bg-white rounded-xl border border-gray-300 p-1.5 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200">
+                                                        <button type="submit" class="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm transition shrink-0">
+                                                            Kirim Bukti Bayar
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            @elseif($order->bukti_pembayaran)
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-xs text-gray-500">Bukti pembayaran telah dikirimkan.</span>
+                                                    <a href="{{ asset('storage/' . $order->bukti_pembayaran) }}" target="_blank"
+                                                       class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3.5 py-2 rounded-xl border border-sky-200 transition">
+                                                        <span>Lihat Bukti Transfer</span> <span>↗</span>
+                                                    </a>
+                                                </div>
                                             @elseif($order->status_pesanan === 'ditolak')
-                                                <span class="px-3 py-1 text-xs rounded-full bg-red-100 text-red-700 font-extrabold">Pesanan Ditolak</span>
-                                            @elseif($order->status_pembayaran === 'ditolak')
-                                                <span class="px-3 py-1 text-xs rounded-full bg-red-100 text-red-700 font-extrabold">Bukti Bayar Ditolak</span>
-                                            @elseif($order->status_pembayaran === 'menunggu_verifikasi')
-                                                <span class="px-3 py-1 text-xs rounded-full bg-sky-100 text-sky-700 font-extrabold">Verifikasi Pembayaran</span>
-                                            @elseif($order->status_pesanan === 'diterima')
-                                                <span class="px-3 py-1 text-xs rounded-full bg-sky-600 text-white font-extrabold">Menunggu Pembayaran</span>
+                                                <p class="text-xs text-red-600 font-semibold">Pesanan ini telah ditolak oleh Admin.</p>
                                             @else
-                                                <span class="px-3 py-1 text-xs rounded-full bg-gray-100 text-gray-700 font-extrabold">Menunggu Persetujuan Admin</span>
+                                                <p class="text-xs text-gray-500">Form unggah bukti pembayaran akan muncul otomatis setelah pesanan disetujui Admin.</p>
                                             @endif
                                         </div>
-
-                                        <div class="p-6 flex flex-col sm:flex-row gap-5 items-start">
-                                            <img src="{{ asset('storage/' . $order->product->gambar) }}" alt="{{ $order->product->nama_bunga }}"
-                                                 class="w-full sm:w-28 h-36 sm:h-28 object-cover rounded-2xl border border-sky-100 shrink-0">
-                                            <div class="flex-1 w-full space-y-2">
-                                                <div class="flex flex-wrap items-start justify-between gap-2">
-                                                    <div>
-                                                        <h3 class="text-lg font-extrabold text-gray-900">{{ $order->product->nama_bunga }}</h3>
-                                                        <p class="text-xs text-gray-500">{{ $order->jumlah }} buket × Rp {{ number_format($order->product->harga, 0, ',', '.') }}</p>
-                                                    </div>
-                                                    <div class="text-left sm:text-right">
-                                                        <span class="text-[11px] uppercase font-bold text-gray-400 block">Total Harga</span>
-                                                        <span class="text-lg font-extrabold text-sky-600">Rp {{ number_format($order->total_harga, 0, ',', '.') }}</span>
-                                                    </div>
-                                                </div>
-
-                                                <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                                                    <div>
-                                                        <span class="font-bold text-gray-700 block">Waktu Pengambilan:</span>
-                                                        <span>{{ $order->waktu_pengambilan ? $order->waktu_pengambilan->format('d M Y, H:i') . ' WIB' : '-' }}</span>
-                                                    </div>
-                                                    <div>
-                                                        <span class="font-bold text-gray-700 block">No. Telepon / WA:</span>
-                                                        <span>{{ $order->no_telepon ?? ($user->no_telepon ?? '-') }}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="px-6 pb-4 grid grid-cols-3 gap-2 text-[11px] font-bold text-center">
-                                            <div class="py-1.5 px-2 rounded-lg {{ $order->status_pesanan === 'diterima' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($order->status_pesanan === 'ditolak' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-sky-50 text-sky-700 border border-sky-200') }}">
-                                                1. Pesanan: {{ ucfirst($order->status_pesanan) }}
-                                            </div>
-                                            <div class="py-1.5 px-2 rounded-lg {{ in_array($order->status_pembayaran, ['menunggu_verifikasi', 'diterima']) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($order->status_pembayaran === 'ditolak' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-gray-50 text-gray-500 border border-gray-200') }}">
-                                                2. Bukti: {{ $order->bukti_pembayaran ? 'Terunggah' : 'Belum Ada' }}
-                                            </div>
-                                            <div class="py-1.5 px-2 rounded-lg {{ $order->status_pembayaran === 'diterima' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-50 text-gray-500 border border-gray-200' }}">
-                                                3. Bayar: {{ $order->status_pembayaran === 'diterima' ? 'Diterima' : 'Belum Lunas' }}
-                                            </div>
-                                        </div>
                                     </div>
+                                @endforeach
+                            </div>
 
-                                    <div class="px-6 py-4 bg-gray-50/80 border-t border-gray-100">
-                                        @if($order->status_pesanan === 'diterima' && in_array($order->status_pembayaran, ['belum_bayar', 'ditolak']))
-                                            <form action="{{ route('pembeli.order.bayar', $order->id) }}" method="POST" enctype="multipart/form-data" class="space-y-2.5">
-                                                @csrf
-                                                <label class="block text-xs font-extrabold text-sky-800">
-                                                    {{ $order->status_pembayaran === 'ditolak' ? 'Unggah Ulang Bukti Pembayaran:' : 'Unggah Bukti Pembayaran (JPG/PNG, maks 2MB):' }}
-                                                </label>
-                                                <div class="flex flex-col sm:flex-row gap-2.5">
-                                                    <input type="file" name="bukti_pembayaran" accept="image/*" required
-                                                           class="flex-1 text-xs text-gray-600 bg-white rounded-xl border border-gray-300 p-1.5 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200">
-                                                    <button type="submit" class="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm transition shrink-0">
-                                                        Kirim Bukti Bayar
-                                                    </button>
-                                                </div>
-                                            </form>
-                                        @elseif($order->bukti_pembayaran)
-                                            <div class="flex items-center justify-between">
-                                                <span class="text-xs text-gray-500">Bukti pembayaran telah dikirimkan.</span>
-                                                <a href="{{ asset('storage/' . $order->bukti_pembayaran) }}" target="_blank"
-                                                   class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3.5 py-2 rounded-xl border border-sky-200 transition">
-                                                    <span>Lihat Bukti Transfer</span> <span>↗</span>
-                                                </a>
-                                            </div>
-                                        @elseif($order->status_pesanan === 'ditolak')
-                                            <p class="text-xs text-red-600 font-semibold">Pesanan ini telah ditolak oleh Admin.</p>
-                                        @else
-                                            <p class="text-xs text-gray-500">Form unggah bukti pembayaran akan muncul otomatis setelah pesanan disetujui Admin.</p>
-                                        @endif
-                                    </div>
-                                </div>
-                            @endforeach
+                            <div x-show="counts[filterStatus] > 4" class="pt-2 flex justify-center">
+                                <button type="button" x-show="!showAllOrders" @click="showAllOrders = true"
+                                        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white hover:bg-sky-100 text-sky-700 font-bold text-sm border border-sky-200 shadow-sm transition">
+                                    <span>Tampilkan Semua Pesanan (<span x-text="counts[filterStatus]"></span>)</span>
+                                    <svg class="w-4 h-4 animate-bounce" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                                </button>
+                                <button type="button" x-show="showAllOrders" @click="showAllOrders = false" style="display: none;"
+                                        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gray-200/80 hover:bg-gray-300/80 text-gray-700 font-bold text-sm transition">
+                                    <span>Tampilkan 4 Pesanan Saja</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                                </button>
+                            </div>
                         </div>
-
-                        <div x-show="counts[filterStatus] > 4" class="pt-2 flex justify-center">
-                            <button type="button" x-show="!showAllOrders" @click="showAllOrders = true"
-                                    class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white hover:bg-sky-100 text-sky-700 font-bold text-sm border border-sky-200 shadow-sm transition">
-                                <span>Tampilkan Semua Pesanan (<span x-text="counts[filterStatus]"></span>)</span>
-                                <svg class="w-4 h-4 animate-bounce" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                            </button>
-                            <button type="button" x-show="showAllOrders" @click="showAllOrders = false" style="display: none;"
-                                    class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gray-200/80 hover:bg-gray-300/80 text-gray-700 font-bold text-sm transition">
-                                <span>Tampilkan 4 Pesanan Saja</span>
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
-                            </button>
-                        </div>
-                    </div>
-                @endif
-            </div>
-        </section>
+                    @endif
+                </div>
+            </section>
+        @endauth
 
         <!-- SECTION 4: FOOTER -->
         <footer class="w-full bg-slate-950 text-white py-14 px-6 border-t border-slate-900">
@@ -622,7 +674,9 @@
                 <nav class="flex flex-wrap items-center justify-center gap-8 sm:gap-12 text-sm sm:text-base font-semibold text-gray-300">
                     <a href="#beranda" class="hover:text-sky-400 transition">Beranda</a>
                     <a href="#katalog" class="hover:text-sky-400 transition">Katalog</a>
-                    <a href="#riwayat-pesanan" class="hover:text-sky-400 transition">Riwayat</a>
+                    @auth
+                        <a href="#riwayat-pesanan" class="hover:text-sky-400 transition">Riwayat</a>
+                    @endauth
                 </nav>
 
                 <a href="#beranda" class="inline-flex items-center gap-3.5 group">
