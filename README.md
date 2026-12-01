@@ -1,58 +1,56 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Forget-Me-Not — Aplikasi Web Pemesanan Produk Toko Bunga
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Forget-Me-Not** adalah aplikasi web e-commerce pemesanan bunga berbasis **Laravel** dan **MySQL** dengan sistem alur verifikasi bertingkat antara **Pembeli** dan **Admin**. Aplikasi ini dibangun sebagai studi kasus sistem penjualan produk toko bunga yang mencakup manajemen akun, katalog produk, verifikasi pesanan sebelum pembayaran, unggah bukti pembayaran, serta manajemen pengumuman multimedia.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Pembeli
+* **Registrasi & Status Akun:** Pendaftaran akun baru dengan status awal menunggu persetujuan (*pending*) serta pengecekan status verifikasi akun.
+* **Otentikasi:** Login dan logout berbasis sesi dengan pembatasan akses apabila akun belum disetujui Admin.
+* **Katalog & Pemesanan Bunga:** Melihat daftar produk bunga beserta detail harga/stok dan melakukan pemesanan produk.
+* **Pelacakan Status Pesanan:** Memantau progres pesanan secara *real-time* (Menunggu Verifikasi Pesanan, Disetujui/Siap Bayar, Menunggu Verifikasi Pembayaran, Selesai, atau Ditolak).
+* **Konfirmasi Pembayaran:** Mengunggah bukti transfer/pembayaran setelah pesanan diverifikasi oleh Admin.
+* **Pengumuman Multimedia:** Melihat informasi promo dan pengumuman terbaru melalui *carousel* interaktif yang mendukung gambar maupun video.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Admin
+* **Otorisasi Admin:** Akses khusus dashboard pengelolaan toko bunga berdasarkan `role` pengguna.
+* **Verifikasi Pendaftaran Akun:** Menerima (*approve*) atau menolak (*reject*) pendaftaran akun pembeli baru.
+* **Verifikasi Pemesanan Produk:** Memeriksa pesanan masuk sebelum pembeli melanjutkan ke tahap pembayaran.
+* **Verifikasi Pembayaran:** Memeriksa bukti pembayaran yang diunggah pembeli dan memperbarui status transaksi.
+* **Manajemen Produk & Pengumuman (CRUD):** Menambah, mengubah, mencari, mengurutkan, dan menghapus data produk bunga serta pengumuman toko (termasuk unggah media gambar/video).
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Spesifikasi & Dependensi
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+* **Backend Framework:** Laravel 13 (PHP 8.2+)
+* **Database:** MySQL (`db_toko_bunga`)
+* **Frontend & Styling:** Blade Templates, Tailwind CSS, Vite
+* **Library Eksternal:**
+  * `realrashid/sweet-alert` & **SweetAlert2** (notifikasi alert validasi, pesan error, dan dialog konfirmasi hapus data)
+* **Lingkungan Pengembangan:** Laragon, Visual Studio Code, Composer, Node.js & NPM
+* **Version Control:** Git & GitHub
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Struktur Tabel Database
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Aplikasi menggunakan database MySQL `db_toko_bunga` dengan 4 tabel utama (di luar tabel sistem bawaan Laravel):
 
+1. **`users`**: Menyimpan data pengguna (`name`, `email`, `password`, `role` [`admin`/`pembeli`], `status_akun` [`pending`/`approved`/`rejected`]).
+2. **`products`**: Menyimpan katalog produk bunga (`nama_produk`, `deskripsi`, `harga`, `stok`, `gambar`).
+3. **`orders`**: Menyimpan transaksi pemesanan dan pembayaran (`user_id`, `product_id`, `jumlah`, `total_harga`, `status_pesanan`, `bukti_pembayaran`).
+4. **`announcements`**: Menyimpan informasi pengumuman toko (`judul`, `konten`, `media`, `tipe_media` [`image`/`video`]).
+
+---
+
+## Panduan Instalasi Lokal
+
+Ikuti langkah-langkah berikut untuk menjalankan proyek di komputer lokal (menggunakan Laragon / XAMPP):
+
+### 1. Clone Repositori
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+git clone [https://github.com/username-anda/toko-bunga.git](https://github.com/username-anda/toko-bunga.git)
+cd toko-bunga
