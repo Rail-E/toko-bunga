@@ -11,11 +11,23 @@ class AnnouncementController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'judul'      => 'required|string|max:255',
-            'isi'        => 'required|string',
+            'judul'      => 'required|string|max:80',
+            'isi'        => [
+                'required',
+                'string',
+                'max:300',
+                function ($attribute, $value, $fail) {
+                    if (str_word_count(strip_tags($value)) > 40) {
+                        $fail('Isi pengumuman maksimal 40 kata.');
+                    }
+                },
+            ],
             'gambar'     => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
-            'video_url'  => 'nullable|url',
-            'video_file' => 'nullable|mimetypes:video/mp4,video/webm|max:20480',
+            'video_url'  => 'nullable|string|max:255',
+            'video_file' => 'nullable|mimes:mp4,webm|max:20480',
+        ], [
+            'judul.max' => 'Judul pengumuman maksimal 80 karakter.',
+            'isi.max'   => 'Isi pengumuman maksimal 300 karakter (maksimal 40 kata).',
         ]);
 
         $gambarPath = null;

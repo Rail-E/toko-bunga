@@ -40,10 +40,6 @@
                            class="inline-flex items-center px-4 py-2 rounded-xl text-base font-bold {{ request()->routeIs('*.dashboard') ? 'bg-white text-sky-700 shadow-sm' : 'text-sky-100 hover:text-white hover:bg-white/15' }} transition">
                             Dashboard
                         </a>
-                        <a href="{{ route('home') }}"
-                           class="inline-flex items-center px-4 py-2 rounded-xl text-base font-semibold text-sky-100 hover:text-white hover:bg-white/15 transition">
-                            Halaman Utama
-                        </a>
                     @endif
                 </div>
             </div>
@@ -100,7 +96,6 @@
             <a href="#riwayat-pesanan" @click="open = false" class="block px-3 py-2 rounded-lg text-base font-bold text-white hover:bg-white/15">Riwayat</a>
         @else
             <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-lg text-base font-bold bg-white text-sky-700">Dashboard</a>
-            <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-base font-medium text-white hover:bg-white/10">Halaman Utama</a>
         @endif
         <div class="border-t border-sky-500 pt-2">
             <div class="px-3 text-sm font-semibold text-white" title="{{ Auth::user()->name }}">

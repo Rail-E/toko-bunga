@@ -91,7 +91,7 @@
                 </button>
             </div>
 
-           <!-- TAB 1: VERIFIKASI AKUN PEMBELI (CLIENT-SIDE SORTING TANPA REFRESH) -->
+           <!-- TAB 1: VERIFIKASI AKUN PEMBELI (CLIENT-SIDE SORTING & SEARCH TANPA REFRESH) -->
             @php
                 $pembeliList = $pembeli->map(function ($u) {
                     $isPending = $u->status_akun === 'pending';
@@ -113,6 +113,7 @@
             <div x-show="tab === 'akun'"
                  x-data='{
                     users: @json($pembeliList),
+                    searchAkun: "",
                     sortCol: "waktu",
                     sortDir: "desc",
                     toggleSort(col) {
@@ -123,9 +124,18 @@
                             this.sortDir = col === "waktu" ? "desc" : "asc";
                         }
                     },
-                    get sortedUsers() {
+                    get filteredUsers() {
+                        const q = this.searchAkun.trim().toLowerCase();
+                        const filtered = q === ""
+                            ? [...this.users]
+                            : this.users.filter(u =>
+                                u.name.toLowerCase().includes(q) ||
+                                u.email.toLowerCase().includes(q) ||
+                                u.status_akun.toLowerCase().includes(q)
+                            );
+
                         const dir = this.sortDir === "asc" ? 1 : -1;
-                        return [...this.users].sort((a, b) => {
+                        return filtered.sort((a, b) => {
                             if (this.sortCol === "waktu") {
                                 return (a.timestamp - b.timestamp) * dir;
                             }
@@ -142,14 +152,32 @@
                  }'
                  class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100">
 
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
                     <div>
                         <h3 class="text-lg font-extrabold text-gray-800">Daftar Pendaftaran Akun Pembeli</h3>
-                        <p class="text-xs text-gray-500">Klik judul kolom pada tabel untuk mengurutkan atau mengelompokkan data secara instan.</p>
+                        <p class="text-xs text-gray-500">Klik judul kolom untuk mengurutkan atau gunakan kolom pencarian di samping.</p>
                     </div>
-                    <span class="text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 text-gray-700 self-start sm:self-auto">
-                        Total: <span x-text="users.length"></span> Akun
-                    </span>
+
+                    <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                        <!-- Search Bar Akun -->
+                        <div class="relative flex-1 md:w-72">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400 pointer-events-none">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                                </svg>
+                            </span>
+                            <input type="text" x-model="searchAkun" placeholder="Cari nama, email, atau status..."
+                                   class="w-full pl-9 pr-8 py-2 rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-xs sm:text-sm">
+                            <button type="button" x-show="searchAkun !== ''" @click="searchAkun = ''"
+                                    class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600 text-xs font-bold">
+                                ✕
+                            </button>
+                        </div>
+
+                        <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 shrink-0">
+                            <span x-text="filteredUsers.length"></span> / <span x-text="users.length"></span> Akun
+                        </span>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto rounded-xl border border-gray-200">
@@ -184,13 +212,15 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 bg-white">
-                            <template x-if="sortedUsers.length === 0">
+                            <template x-if="filteredUsers.length === 0">
                                 <tr>
-                                    <td colspan="5" class="px-4 py-8 text-center text-gray-500">Belum ada pembeli yang mendaftar.</td>
+                                    <td colspan="5" class="px-4 py-8 text-center text-gray-500">
+                                        <span x-text="users.length === 0 ? 'Belum ada pembeli yang mendaftar.' : 'Tidak ada akun pembeli yang cocok dengan pencarian.'"></span>
+                                    </td>
                                 </tr>
                             </template>
 
-                            <template x-for="user in sortedUsers" :key="user.id">
+                            <template x-for="user in filteredUsers" :key="user.id">
                                 <tr class="hover:bg-sky-50/40 transition">
                                     <td class="px-4 py-3.5 font-semibold text-gray-800" x-text="user.name"></td>
                                     <td class="px-4 py-3.5 text-gray-600" x-text="user.email"></td>
@@ -250,65 +280,114 @@
             </div>
 
             <!-- TAB 2: VERIFIKASI PESANAN & PEMBAYARAN -->
-            <div x-show="tab === 'pesanan'" class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100">
-                <h3 class="text-lg font-extrabold text-gray-800 mb-4">Daftar Pesanan & Konfirmasi Pembayaran</h3>
+            <div x-show="tab === 'pesanan'"
+                 x-data="{ searchPesanan: '' }"
+                 class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100">
+
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-gray-800">Daftar Pesanan Masuk</h3>
+                        <p class="text-xs text-gray-500">Cari pesanan berdasarkan nama pembeli, nama bunga, nomor telepon, atau status.</p>
+                    </div>
+
+                    <!-- Search Bar Pemesanan -->
+                    <div class="relative w-full md:w-80">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400 pointer-events-none">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                            </svg>
+                        </span>
+                        <input type="text" x-model="searchPesanan" placeholder="Cari pembeli, bunga, atau no. telp..."
+                               class="w-full pl-9 pr-8 py-2 rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-xs sm:text-sm">
+                        <button type="button" x-show="searchPesanan !== ''" @click="searchPesanan = ''"
+                                class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600 text-xs font-bold">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
                 <div class="overflow-x-auto rounded-xl border border-gray-200">
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-sky-50 text-sky-900 uppercase text-xs font-bold">
                             <tr>
-                                <th class="px-4 py-3.5 text-left">Pembeli</th>
+                                <th class="px-4 py-3.5 text-left">Pembeli & Pengambilan</th>
                                 <th class="px-4 py-3.5 text-left">Produk & Total</th>
-                                <th class="px-4 py-3.5 text-left">Verifikasi Pesanan</th>
-                                <th class="px-4 py-3.5 text-left">Bukti & Verifikasi Bayar</th>
+                                <th class="px-4 py-3.5 text-left">Status Pesanan</th>
+                                <th class="px-4 py-3.5 text-left">Bukti & Status Bayar</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 bg-white">
                             @forelse($orders as $order)
-                                <tr class="hover:bg-sky-50/40 transition">
-                                    <td class="px-4 py-3.5 font-semibold text-gray-800">{{ $order->user->name }}</td>
+                                @php
+                                    $telpOrder = $order->no_telepon ?? ($order->user->no_telepon ?? '');
+                                    $searchHaystack = strtolower(
+                                        '#' . $order->id . ' ' .
+                                        ($order->user->name ?? '') . ' ' .
+                                        $telpOrder . ' ' .
+                                        ($order->product->nama_bunga ?? '') . ' ' .
+                                        $order->status_pesanan . ' ' .
+                                        $order->status_pembayaran
+                                    );
+                                @endphp
+                                <tr x-show="{{ json_encode($searchHaystack) }}.includes(searchPesanan.trim().toLowerCase())"
+                                    class="hover:bg-sky-50/40 transition">
                                     <td class="px-4 py-3.5">
-                                        <span class="font-medium text-gray-800">{{ $order->product->nama_bunga }} ({{ $order->jumlah }}x)</span><br>
-                                        <span class="font-bold text-sky-600">Rp {{ number_format($order->total_harga, 0, ',', '.') }}</span>
+                                        <span class="font-semibold text-gray-800 block">{{ $order->user->name }}</span>
+                                        <span class="text-xs text-gray-500 block">Telp: {{ $telpOrder ?: '-' }}</span>
+                                        @if($order->waktu_pengambilan)
+                                            <span class="text-xs font-semibold text-sky-700 block mt-0.5">
+                                                Ambil: {{ $order->waktu_pengambilan->format('d M Y, H:i') }} WIB
+                                            </span>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3.5">
-                                        <p class="text-xs mb-1.5">Status:
-                                            <span class="px-2 py-0.5 rounded font-bold uppercase {{ $order->status_pesanan === 'diterima' ? 'bg-emerald-100 text-emerald-700' : ($order->status_pesanan === 'ditolak' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700') }}">
-                                                {{ $order->status_pesanan }}
-                                            </span>
-                                        </p>
+                                        <span class="font-semibold text-gray-800">{{ $order->product->nama_bunga }}</span>
+                                        <span class="text-xs text-gray-500 block">{{ $order->jumlah }} buket • Rp {{ number_format($order->total_harga, 0, ',', '.') }}</span>
+                                    </td>
+                                    <td class="px-4 py-3.5 space-y-2">
+                                        <span class="inline-block px-2.5 py-1 text-xs rounded-full font-bold
+                                            {{ $order->status_pesanan === 'diterima' ? 'bg-emerald-100 text-emerald-700' : ($order->status_pesanan === 'ditolak' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700') }}">
+                                            {{ ucfirst($order->status_pesanan) }}
+                                        </span>
                                         <div class="flex gap-1.5">
                                             <form action="{{ route('admin.verifikasi.pesanan', $order->id) }}" method="POST">
                                                 @csrf @method('PATCH')
                                                 <input type="hidden" name="status_pesanan" value="diterima">
-                                                <button class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3 py-1 rounded-lg font-bold">Terima</button>
+                                                <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-2.5 py-1 rounded-lg font-bold">Terima</button>
                                             </form>
                                             <form action="{{ route('admin.verifikasi.pesanan', $order->id) }}" method="POST">
                                                 @csrf @method('PATCH')
                                                 <input type="hidden" name="status_pesanan" value="ditolak">
-                                                <button class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg font-bold">Tolak</button>
+                                                <button type="submit" class="bg-red-500 hover:bg-red-600 text-white text-xs px-2.5 py-1 rounded-lg font-bold">Tolak</button>
                                             </form>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-3.5">
-                                        <p class="text-xs mb-1.5">Bayar: <strong class="uppercase text-sky-800">{{ str_replace('_', ' ', $order->status_pembayaran) }}</strong></p>
+                                    <td class="px-4 py-3.5 space-y-2">
+                                        <span class="inline-block px-2.5 py-1 text-xs rounded-full font-bold
+                                            {{ $order->status_pembayaran === 'diterima' ? 'bg-emerald-100 text-emerald-700' : ($order->status_pembayaran === 'ditolak' ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-700') }}">
+                                            {{ str_replace('_', ' ', ucfirst($order->status_pembayaran)) }}
+                                        </span>
+
                                         @if($order->bukti_pembayaran)
-                                            <a href="{{ asset('storage/' . $order->bukti_pembayaran) }}" target="_blank" class="inline-block text-sky-600 hover:text-sky-700 font-bold underline text-xs mb-1.5">
-                                                Lihat Bukti Transfer
-                                            </a>
+                                            <div>
+                                                <a href="{{ asset('storage/' . $order->bukti_pembayaran) }}" target="_blank" class="text-xs text-sky-600 font-bold underline hover:text-sky-800">
+                                                    Lihat Bukti Transfer
+                                                </a>
+                                            </div>
                                             <div class="flex gap-1.5">
                                                 <form action="{{ route('admin.verifikasi.pembayaran', $order->id) }}" method="POST">
                                                     @csrf @method('PATCH')
                                                     <input type="hidden" name="status_pembayaran" value="diterima">
-                                                    <button class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3 py-1 rounded-lg font-bold">Terima Bayar</button>
+                                                    <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-2.5 py-1 rounded-lg font-bold">Valid</button>
                                                 </form>
                                                 <form action="{{ route('admin.verifikasi.pembayaran', $order->id) }}" method="POST">
                                                     @csrf @method('PATCH')
                                                     <input type="hidden" name="status_pembayaran" value="ditolak">
-                                                    <button class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-1 rounded-lg font-bold">Tolak Bayar</button>
+                                                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white text-xs px-2.5 py-1 rounded-lg font-bold">Tolak</button>
                                                 </form>
                                             </div>
                                         @else
-                                            <span class="text-xs text-gray-400">Belum ada bukti pembayaran</span>
+                                            <span class="block text-xs text-gray-400">Belum ada bukti</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -433,48 +512,121 @@
 
             <!-- TAB 4: CRUD PENGUMUMAN -->
             <div x-show="tab === 'pengumuman'" class="space-y-6">
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100">
+                <!-- FORM TAMBAH PENGUMUMAN BARU (DENGAN BATAS 40 KATA & PENGHITUNG OTOMATIS) -->
+                <div x-data="{
+                        judulText: {{ json_encode(old('judul', '')) }},
+                        isiText: {{ json_encode(old('isi', '')) }},
+                        get wordCount() {
+                            const trimmed = this.isiText.trim();
+                            return trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+                        }
+                     }"
+                     class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100">
                     <h3 class="text-lg font-extrabold text-gray-800 mb-4">Tambah Pengumuman Baru</h3>
                     <form action="{{ route('admin.announcements.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         <input type="hidden" name="active_tab" value="pengumuman">
+
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Judul Pengumuman</label>
-                            <input type="text" name="judul" placeholder="Contoh: Promo Spesial Akhir Pekan" required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="block text-xs font-bold text-gray-700">Judul Pengumuman</label>
+                                <span class="text-[11px] text-gray-400" x-text="`${judulText.length}/80 karakter`"></span>
+                            </div>
+                            <input type="text" name="judul" x-model="judulText" maxlength="80" placeholder="Contoh: Promo Spesial Akhir Pekan" required
+                                   class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
                         </div>
+
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Isi Pengumuman</label>
-                            <textarea name="isi" rows="3" placeholder="Tulis detail informasi atau promo toko..." required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm"></textarea>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="block text-xs font-bold text-gray-700">Isi Pengumuman (Maksimal 40 Kata)</label>
+                                <span class="text-[11px] font-bold"
+                                      :class="wordCount > 40 ? 'text-red-600' : 'text-sky-600'"
+                                      x-text="`${wordCount}/40 kata`"></span>
+                            </div>
+                            <textarea name="isi" x-model="isiText" rows="3" maxlength="300" placeholder="Tulis detail informasi atau promo toko (maksimal 40 kata)..." required
+                                      class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm"></textarea>
                         </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Gambar Banner Full-Screen (Opsional, maks 3MB)</label>
+                            <input type="file" name="gambar" accept="image/*"
+                                   class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200">
+                        </div>
+
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Link Embed Video (Opsional)</label>
-                                <input type="url" name="video_url" placeholder="https://www.youtube.com/embed/..." class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Link Video YouTube (Opsional)</label>
+                                <input type="url" name="video_url" value="{{ old('video_url') }}" placeholder="https://www.youtube.com/watch?v=..."
+                                       class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Atau Upload File Video MP4 (Opsional, maks 20MB)</label>
-                                <input type="file" name="video_file" accept="video/mp4,video/webm" class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200">
+                                <input type="file" name="video_file" accept="video/mp4,video/webm"
+                                       class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200">
                             </div>
                         </div>
+
                         <button type="submit" class="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
                             Publikasikan Pengumuman
                         </button>
                     </form>
                 </div>
 
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100 space-y-4">
-                    <h3 class="text-lg font-extrabold text-gray-800">Daftar Pengumuman</h3>
+                <!-- DAFTAR PENGUMUMAN & SEARCH BAR -->
+                <div x-data="{ searchPengumuman: '' }"
+                     class="bg-white p-6 rounded-2xl shadow-sm border border-sky-100 space-y-4">
+
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-gray-800">Daftar Pengumuman</h3>
+                            <p class="text-xs text-gray-500">Cari pengumuman berdasarkan judul atau isi teks pengumuman.</p>
+                        </div>
+
+                        <!-- Search Bar Pengumuman -->
+                        <div class="relative w-full md:w-72">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400 pointer-events-none">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                                </svg>
+                            </span>
+                            <input type="text" x-model="searchPengumuman" placeholder="Cari judul atau isi pengumuman..."
+                                   class="w-full pl-9 pr-8 py-2 rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-xs sm:text-sm">
+                            <button type="button" x-show="searchPengumuman !== ''" @click="searchPengumuman = ''"
+                                    class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600 text-xs font-bold">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+
                     @forelse($announcements as $item)
-                        <div class="border border-sky-100 rounded-xl p-4 space-y-2 bg-sky-50/30">
+                        @php
+                            $pengumumanHaystack = strtolower($item->judul . ' ' . $item->isi);
+                        @endphp
+                        <div x-show="{{ json_encode($pengumumanHaystack) }}.includes(searchPengumuman.trim().toLowerCase())"
+                             class="border border-sky-100 rounded-xl p-4 space-y-3 bg-sky-50/30">
+                            @if($item->gambar)
+                                <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->judul }}" class="w-full max-h-48 object-cover rounded-xl border border-sky-200">
+                            @endif
+
                             <form action="{{ route('admin.announcements.update', $item->id) }}" method="POST" enctype="multipart/form-data" class="space-y-2">
                                 @csrf @method('PUT')
-                                <input type="text" name="judul" value="{{ $item->judul }}" class="w-full rounded-lg border-gray-300 text-sm font-bold focus:border-sky-500 focus:ring-sky-500">
-                                <textarea name="isi" rows="2" class="w-full rounded-lg border-gray-300 text-sm focus:border-sky-500 focus:ring-sky-500">{{ $item->isi }}</textarea>
+                                <input type="hidden" name="active_tab" value="pengumuman">
+                                <input type="text" name="judul" value="{{ $item->judul }}" maxlength="80" class="w-full rounded-lg border-gray-300 text-sm font-bold focus:border-sky-500 focus:ring-sky-500">
+                                <textarea name="isi" rows="2" maxlength="300" class="w-full rounded-lg border-gray-300 text-sm focus:border-sky-500 focus:ring-sky-500">{{ $item->isi }}</textarea>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Ganti Gambar Banner Full-Screen (Opsional, maks 3MB)</label>
+                                    <input type="file" name="gambar" accept="image/*" class="w-full text-xs text-gray-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200">
+                                </div>
                                 <input type="text" name="video_url" value="{{ $item->video_url }}" placeholder="URL Video" class="w-full rounded-lg border-gray-300 text-xs focus:border-sky-500 focus:ring-sky-500">
                                 <input type="file" name="video_file" accept="video/mp4,video/webm" class="text-xs text-gray-600">
-                                <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">Update Pengumuman</button>
+                                <div class="pt-1">
+                                    <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition">
+                                        Update Pengumuman
+                                    </button>
+                                </div>
                             </form>
-                                <form action="{{ route('admin.announcements.destroy', $item->id) }}" method="POST" class="form-hapus-pengumuman" data-nama="{{ $item->judul }}">
+
+                            <form action="{{ route('admin.announcements.destroy', $item->id) }}" method="POST" class="form-hapus-pengumuman" data-nama="{{ $item->judul }}">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition">
                                     Hapus
