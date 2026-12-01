@@ -14,180 +14,288 @@
 
     <div class="bg-sky-50/60 min-h-screen">
 
-        <!-- ========================================================= -->
-        <!-- SECTION 1: BERANDA FULL-SCREEN (ALA HOYOVERSE)            -->
+       <!-- ========================================================= -->
+        <!-- SECTION 1: BERANDA FULL-SCREEN (WELCOME + ANNOUNCEMENTS)  -->
         <!-- ========================================================= -->
         <section id="beranda"
                  x-data="{
                     activeSlide: 0,
-                    totalSlides: {{ max($announcements->count(), 1) }},
-                    prev() { this.activeSlide = (this.activeSlide - 1 + this.totalSlides) % this.totalSlides },
-                    next() { this.activeSlide = (this.activeSlide + 1) % this.totalSlides }
+                    totalSlides: {{ $announcements->count() + 1 }},
+                    timer: null,
+                    init() {
+                        this.startTimer();
+                    },
+                    startTimer() {
+                        if (this.totalSlides > 1) {
+                            this.timer = setInterval(() => {
+                                this.activeSlide = (this.activeSlide + 1) % this.totalSlides;
+                            }, 5000);
+                        }
+                    },
+                    resetTimer() {
+                        clearInterval(this.timer);
+                        this.startTimer();
+                    },
+                    goTo(index) {
+                        this.activeSlide = index;
+                        this.resetTimer();
+                    },
+                    prev() {
+                        this.activeSlide = (this.activeSlide - 1 + this.totalSlides) % this.totalSlides;
+                        this.resetTimer();
+                    },
+                    next() {
+                        this.activeSlide = (this.activeSlide + 1) % this.totalSlides;
+                        this.resetTimer();
+                    }
                  }"
-                 class="relative w-full min-h-[calc(100vh-5rem)] flex flex-col justify-between overflow-hidden bg-gradient-to-br from-sky-700 via-sky-600 to-blue-800 text-white scroll-mt-20">
+                 class="relative w-full min-h-[calc(100vh-5rem)] flex flex-col justify-between overflow-hidden bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700 text-white scroll-mt-20">
 
-            @if($announcements->isEmpty())
-                <!-- Tampilan Default Full-Screen jika Belum Ada Pengumuman -->
-                <div class="relative z-10 max-w-7xl w-full mx-auto px-6 sm:px-10 my-auto py-16">
-                    <span class="inline-block px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold uppercase tracking-wider mb-4">
-                        Forget-Me-Not Florist
-                    </span>
-                    <h1 class="text-4xl sm:text-6xl font-extrabold leading-tight max-w-2xl drop-shadow">
-                        Rangkaian Bunga Penuh Makna
-                    </h1>
-                    <p class="text-sky-100 text-base sm:text-lg mt-4 max-w-xl leading-relaxed">
-                        Temukan koleksi buket bunga segar pilihan untuk melengkapi setiap momen berharga Anda.
-                    </p>
-                    <div class="mt-8">
-                        <a href="#katalog" class="inline-flex items-center gap-2 bg-white text-sky-700 hover:bg-sky-50 font-extrabold px-7 py-3.5 rounded-full shadow-lg transition">
-                            <span>Jelajahi Katalog</span>
-                            <span>↓</span>
-                        </a>
+            <!-- BACKGROUND GAMBAR FULL-SCREEN PER SLIDE PENGUMUMAN -->
+            <div x-show="activeSlide === 0"
+                 x-transition.opacity.duration.500ms
+                 class="absolute inset-0 z-0 bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700">
+                <!-- Cahaya Dekoratif Lembut -->
+                <div class="absolute -top-24 -left-24 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
+                <div class="absolute bottom-0 right-10 w-[30rem] h-[30rem] bg-sky-300/15 rounded-full blur-3xl"></div>
+            </div>
+
+            @foreach($announcements as $index => $item)
+                @php $slideIdx = $index + 1; @endphp
+                <div x-show="activeSlide === {{ $slideIdx }}"
+                     x-transition:enter="transition ease-out duration-500"
+                     x-transition:enter-start="opacity-0 scale-105"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     x-transition:leave="transition ease-in duration-300"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     style="display: none;"
+                     class="absolute inset-0 z-0">
+                    @if($item->gambar)
+                        <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->judul }}" class="w-full h-full object-cover object-center">
+                        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-sky-950/55 to-transparent"></div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/20"></div>
+                    @else
+                        <div class="w-full h-full bg-gradient-to-br from-sky-600 via-blue-700 to-slate-900"></div>
+                    @endif
+                </div>
+            @endforeach
+
+            <!-- BAR STATUS AKUN -->
+            <div class="relative z-20 w-full px-4 sm:px-8 lg:px-10 pt-6">
+                <div class="inline-flex flex-wrap items-center gap-3 bg-white/15 backdrop-blur-md border border-white/25 px-4 py-2 rounded-full text-xs sm:text-sm shadow-sm">
+                    <span>Halo, <strong>{{ $user->name }}</strong></span>
+                    <span class="opacity-40">|</span>
+                    @if($user->status_akun === 'diterima')
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/25 text-emerald-200 font-bold">
+                            Akun Terverifikasi
+                        </span>
+                    @elseif($user->status_akun === 'pending')
+                        <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-bold">
+                            Menunggu Verifikasi Admin
+                        </span>
+                    @else
+                        <span class="px-2.5 py-0.5 rounded-full bg-red-500/40 text-red-100 font-bold">
+                            Pendaftaran Ditolak
+                        </span>
+                    @endif
+                    <span class="opacity-40">|</span>
+                    <a href="#riwayat-pesanan" class="font-bold text-sky-100 hover:text-white underline">
+                        Riwayat Pesanan ({{ $orders->count() }})
+                    </a>
+                </div>
+            </div>
+
+            <!-- KONTEN UTAMA HERO -->
+            <div class="relative z-10 w-full px-6 sm:px-12 lg:px-16 my-auto py-8">
+
+                <!-- SLIDE 0: WELCOME TO FORGET-ME-NOT -->
+                <div x-show="activeSlide === 0"
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-3"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+
+                    <!-- Kiri: Teks Sambutan -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <span class="inline-block px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-extrabold uppercase tracking-wider">
+                            Florist
+                        </span>
+                        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight drop-shadow-md">
+                            Welcome to <br class="hidden sm:inline"> Forget-Me-Not
+                        </h1>
+                        <p class="text-sky-100 text-base sm:text-lg leading-relaxed max-w-xl">
+                            Hadirkan kehangatan dan ketulusan di setiap momen istimewa dengan rangkaian bunga pilihan terbaik kami.
+                        </p>
+                        <div class="pt-2 flex flex-wrap items-center gap-3">
+                            <a href="#katalog"
+                               class="inline-flex items-center gap-2 bg-white text-sky-700 hover:bg-sky-50 font-extrabold text-sm sm:text-base px-7 py-3.5 rounded-full shadow-lg transition">
+                                <span>Lihat Katalog</span>
+                            </a>
+                            @if($announcements->count() > 0)
+                                <button type="button" @click="next()"
+                                        class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm sm:text-base px-6 py-3.5 rounded-full backdrop-blur-sm transition">
+                                    <span>Info & Promo ({{ $announcements->count() }}) →</span>
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- Ilustrasi Rangkaian Bunga Forget-Me-Not -->
+                    <div class="lg:col-span-5 flex justify-center lg:justify-end">
+                        <div class="relative w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96 flex items-center justify-center">
+                            <!-- Lingkaran Cahaya Belakang Bunga -->
+                            <div class="absolute inset-4 rounded-full bg-white/15 backdrop-blur-md border border-white/30 shadow-2xl"></div>
+
+                            <!-- SVG Rangkaian Bunga Forget-Me-Not (Kelopak Biru Muda & Pusat Kuning) -->
+                            <svg class="relative z-10 w-56 h-56 sm:w-72 sm:h-72 lg:w-80 lg:h-80 drop-shadow-xl" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Tangkai & Daun -->
+                                <path d="M120 125 C118 165, 112 195, 105 225" stroke="#86EFAC" stroke-width="6" stroke-linecap="round"/>
+                                <path d="M116 168 C90 155, 68 165, 62 185 C82 190, 102 182, 116 168 Z" fill="#4ADE80"/>
+                                <path d="M114 185 C140 172, 165 180, 172 200 C150 205, 130 198, 114 185 Z" fill="#86EFAC"/>
+
+                                <!-- Kuntum Bunga Kiri Atas (Kecil) -->
+                                <g transform="translate(58, 72) scale(0.55)">
+                                    <circle cx="50" cy="22" r="20" fill="#BAE6FD"/>
+                                    <circle cx="77" cy="42" r="20" fill="#BAE6FD"/>
+                                    <circle cx="67" cy="73" r="20" fill="#BAE6FD"/>
+                                    <circle cx="33" cy="73" r="20" fill="#BAE6FD"/>
+                                    <circle cx="23" cy="42" r="20" fill="#BAE6FD"/>
+                                    <circle cx="50" cy="50" r="13" fill="#FACC15" stroke="#FEF08A" stroke-width="3"/>
+                                </g>
+
+                                <!-- Kuntum Bunga Kanan Atas (Kecil) -->
+                                <g transform="translate(135, 62) scale(0.5)">
+                                    <circle cx="50" cy="22" r="20" fill="#E0F2FE"/>
+                                    <circle cx="77" cy="42" r="20" fill="#E0F2FE"/>
+                                    <circle cx="67" cy="73" r="20" fill="#E0F2FE"/>
+                                    <circle cx="33" cy="73" r="20" fill="#E0F2FE"/>
+                                    <circle cx="23" cy="42" r="20" fill="#E0F2FE"/>
+                                    <circle cx="50" cy="50" r="13" fill="#FACC15" stroke="#FEF08A" stroke-width="3"/>
+                                </g>
+
+                                <!-- Bunga Utama Forget-Me-Not di Tengah -->
+                                <g transform="translate(65, 65) scale(1.1)">
+                                    <circle cx="50" cy="20" r="22" fill="#E0F2FE"/>
+                                    <circle cx="79" cy="41" r="22" fill="#BAE6FD"/>
+                                    <circle cx="68" cy="75" r="22" fill="#E0F2FE"/>
+                                    <circle cx="32" cy="75" r="22" fill="#BAE6FD"/>
+                                    <circle cx="21" cy="41" r="22" fill="#E0F2FE"/>
+                                    <circle cx="50" cy="50" r="14" fill="#FACC15" stroke="#FEF08A" stroke-width="4"/>
+                                </g>
+                            </svg>
+                        </div>
                     </div>
                 </div>
-            @else
-                <!-- BACKGROUND GAMBAR FULL-SCREEN PER SLIDE -->
+
+                <!-- SLIDE 1..N: PENGUMUMAN DARI ADMIN -->
                 @foreach($announcements as $index => $item)
-                    <div x-show="activeSlide === {{ $index }}"
-                         x-transition:enter="transition ease-out duration-500"
-                         x-transition:enter-start="opacity-0 scale-105"
-                         x-transition:enter-end="opacity-100 scale-100"
-                         x-transition:leave="transition ease-in duration-300"
-                         x-transition:leave-start="opacity-100"
-                         x-transition:leave-end="opacity-0"
-                         class="absolute inset-0 z-0">
-                        @if($item->gambar)
-                            <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->judul }}" class="w-full h-full object-cover object-center">
-                            <!-- Overlay Gradasi agar teks di kiri & preview di bawah tetap jelas terbaca -->
-                            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-sky-950/55 to-transparent"></div>
-                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/20"></div>
-                        @else
-                            <div class="w-full h-full bg-gradient-to-br from-sky-600 via-blue-700 to-slate-900"></div>
+                    @php
+                        $slideIdx = $index + 1;
+                        $hasValidVideo = $item->video_url && (str_starts_with($item->video_url, 'storage/') || str_starts_with($item->video_url, 'http'));
+                    @endphp
+                    <div x-show="activeSlide === {{ $slideIdx }}"
+                         x-transition:enter="transition ease-out duration-300"
+                         x-transition:enter-start="opacity-0 translate-y-3"
+                         x-transition:enter-end="opacity-100 translate-y-0"
+                         style="display: none;"
+                         class="grid grid-cols-1 {{ $hasValidVideo ? 'lg:grid-cols-12' : '' }} gap-8 items-center">
+
+                        <div class="{{ $hasValidVideo ? 'lg:col-span-7' : 'max-w-2xl' }} space-y-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-3 py-1 rounded-full bg-sky-500/80 backdrop-blur-sm text-xs font-extrabold uppercase tracking-wider">
+                                    Pengumuman {{ $slideIdx }}
+                                </span>
+                                <span class="text-xs text-sky-200 font-medium">{{ $item->created_at->format('d M Y') }}</span>
+                            </div>
+
+                            <h2 class="text-3xl sm:text-5xl font-extrabold leading-tight drop-shadow-md">
+                                {{ $item->judul }}
+                            </h2>
+
+                            <p class="text-sky-100 text-sm sm:text-lg leading-relaxed whitespace-pre-line max-w-xl">
+                                {{ $item->isi }}
+                            </p>
+
+                            <div class="pt-3">
+                                <a href="#katalog"
+                                   class="inline-flex items-center gap-2 bg-white text-slate-900 hover:bg-sky-50 font-extrabold text-sm sm:text-base px-7 py-3 rounded-full shadow-lg transition">
+                                    <span>Lihat Katalog</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Konten Video (Hanya Tampil Jika URL Video Valid) -->
+                        @if($hasValidVideo)
+                            <div class="lg:col-span-5 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/30 bg-black/50 backdrop-blur-sm">
+                                @if(str_starts_with($item->video_url, 'storage/'))
+                                    <video controls class="w-full h-56 sm:h-64 object-cover">
+                                        <source src="{{ asset($item->video_url) }}" type="video/mp4">
+                                    </video>
+                                @else
+                                    <iframe class="w-full h-56 sm:h-64" src="{{ $item->video_url }}" frameborder="0" allowfullscreen></iframe>
+                                @endif
+                            </div>
                         @endif
                     </div>
                 @endforeach
+            </div>
 
-                <!-- BAR STATUS AKUN MELAYANG DI ATAS -->
-                <div class="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-6">
-                    <div class="inline-flex flex-wrap items-center gap-3 bg-white/15 backdrop-blur-md border border-white/25 px-4 py-2 rounded-full text-xs sm:text-sm shadow-sm">
-                        <span>Halo, <strong>{{ $user->name }}</strong></span>
-                        <span class="opacity-40">|</span>
-                        @if($user->status_akun === 'diterima')
-                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/25 text-emerald-200 font-bold">
-                                Akun Terverifikasi
-                            </span>
-                        @elseif($user->status_akun === 'pending')
-                            <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-bold">
-                                Menunggu Verifikasi Admin
-                            </span>
-                        @else
-                            <span class="px-2.5 py-0.5 rounded-full bg-red-500/40 text-red-100 font-bold">
-                                Pendaftaran Ditolak
-                            </span>
-                        @endif
-                        <span class="opacity-40">|</span>
-                        <a href="#riwayat-pesanan" class="font-bold text-sky-200 hover:text-white underline">
-                            Riwayat Pesanan ({{ $orders->count() }})
-                        </a>
-                    </div>
-                </div>
+            <!-- TOMBOL PANAH KIRI & KANAN -->
+            @if($announcements->count() > 0)
+                <button type="button" @click="prev()" aria-label="Slide Sebelumnya"
+                        class="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/25 hover:bg-white text-white hover:text-sky-700 border border-white/25 backdrop-blur-sm items-center justify-center transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
 
-                <!-- KONTEN UTAMA HERO (JUDUL, DESKRIPSI, TOMBOL, & VIDEO) -->
-                <div class="relative z-10 max-w-7xl w-full mx-auto px-6 sm:px-12 my-auto py-8">
+                <button type="button" @click="next()" aria-label="Slide Berikutnya"
+                        class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/25 hover:bg-white text-white hover:text-sky-700 border border-white/25 backdrop-blur-sm items-center justify-center transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            @endif
+
+            <!-- DERETAN THUMBNAIL PREVIEW DI BAGIAN BAWAH (SEJAJAR FULL-WIDTH) -->
+            <div class="relative z-20 w-full px-6 sm:px-10 lg:px-14 pb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <a href="#katalog" class="hidden md:inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-200 hover:text-white transition">
+                    <span>Scroll ke Katalog</span>
+                    <span class="animate-bounce">↓</span>
+                </a>
+
+                <!-- Kotak Thumbnail Preview yang Bisa Diklik (Tanpa Scrollbar) -->
+                <div class="flex items-center gap-3 no-scrollbar overflow-x-auto py-1 px-1">
+                    <!-- Thumbnail 0: Welcome Card -->
+                    <button type="button"
+                            @click="goTo(0)"
+                            :class="activeSlide === 0 ? 'ring-2 ring-white scale-105 opacity-100' : 'opacity-65 hover:opacity-95'"
+                            class="relative w-24 h-14 sm:w-28 sm:h-16 rounded-xl overflow-hidden bg-gradient-to-br from-sky-400 to-blue-600 border border-white/40 shadow-lg shrink-0 transition-all duration-200 p-2 flex items-end text-left">
+                        <span class="text-[10px] font-extrabold text-white leading-tight">Welcome</span>
+                        <div x-show="activeSlide === 0" class="absolute bottom-0 inset-x-0 h-1 bg-white"></div>
+                    </button>
+
+                    <!-- Thumbnail 1..N: Pengumuman -->
                     @foreach($announcements as $index => $item)
-                        <div x-show="activeSlide === {{ $index }}"
-                             x-transition:enter="transition ease-out duration-300"
-                             x-transition:enter-start="opacity-0 translate-y-3"
-                             x-transition:enter-end="opacity-100 translate-y-0"
-                             class="grid grid-cols-1 {{ $item->video_url ? 'lg:grid-cols-12' : '' }} gap-8 items-center">
-
-                            <div class="{{ $item->video_url ? 'lg:col-span-7' : 'max-w-2xl' }} space-y-4">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="px-3 py-1 rounded-full bg-sky-500/80 backdrop-blur-sm text-xs font-extrabold uppercase tracking-wider">
-                                        Pengumuman Terbaru
-                                    </span>
-                                    <span class="text-xs text-sky-200 font-medium">{{ $item->created_at->format('d M Y') }}</span>
-                                </div>
-
-                                <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold leading-tight drop-shadow-md">
-                                    {{ $item->judul }}
-                                </h1>
-
-                                <p class="text-sky-100 text-sm sm:text-lg leading-relaxed whitespace-pre-line max-w-xl">
-                                    {{ $item->isi }}
-                                </p>
-
-                                <div class="pt-3 flex flex-wrap items-center gap-3">
-                                    <a href="#katalog"
-                                       class="inline-flex items-center gap-2 bg-white text-slate-900 hover:bg-sky-50 font-extrabold text-sm sm:text-base px-7 py-3 rounded-full shadow-lg transition">
-                                        <span>Lihat Katalog</span>
-                                    </a>
-                                </div>
-                            </div>
-
-                            <!-- Video Multimedia jika Pengumuman Memiliki Video -->
-                            @if($item->video_url)
-                                <div class="lg:col-span-5 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/30 bg-black/50 backdrop-blur-sm">
-                                    @if(str_starts_with($item->video_url, 'storage/'))
-                                        <video controls class="w-full h-56 sm:h-64 object-cover">
-                                            <source src="{{ asset($item->video_url) }}" type="video/mp4">
-                                        </video>
-                                    @else
-                                        <iframe class="w-full h-56 sm:h-64" src="{{ $item->video_url }}" frameborder="0" allowfullscreen></iframe>
-                                    @endif
+                        @php $slideIdx = $index + 1; @endphp
+                        <button type="button"
+                                @click="goTo({{ $slideIdx }})"
+                                :class="activeSlide === {{ $slideIdx }} ? 'ring-2 ring-white scale-105 opacity-100' : 'opacity-65 hover:opacity-95'"
+                                class="relative w-24 h-14 sm:w-28 sm:h-16 rounded-xl overflow-hidden bg-slate-800 border border-white/30 shadow-lg shrink-0 transition-all duration-200 group text-left">
+                            @if($item->gambar)
+                                <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->judul }}" class="w-full h-full object-cover">
+                                <div class="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition"></div>
+                            @else
+                                <div class="w-full h-full bg-gradient-to-br from-sky-500 to-blue-700 p-2 flex items-end">
+                                    <span class="text-[10px] font-bold text-white line-clamp-2 leading-tight">{{ $item->judul }}</span>
                                 </div>
                             @endif
-                        </div>
+                            <div x-show="activeSlide === {{ $slideIdx }}" class="absolute bottom-0 inset-x-0 h-1 bg-sky-300"></div>
+                        </button>
                     @endforeach
                 </div>
-
-                <!-- TOMBOL PANAH KIRI & KANAN -->
-                @if($announcements->count() > 1)
-                    <button type="button" @click="prev()" aria-label="Slide Sebelumnya"
-                            class="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/30 hover:bg-white text-white hover:text-sky-700 border border-white/25 backdrop-blur-sm items-center justify-center transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                        </svg>
-                    </button>
-
-                    <button type="button" @click="next()" aria-label="Slide Berikutnya"
-                            class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/30 hover:bg-white text-white hover:text-sky-700 border border-white/25 backdrop-blur-sm items-center justify-center transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                        </svg>
-                    </button>
-                @endif
-
-                <!-- DERETAN GAMBAR PREVIEW (THUMBNAIL) DI BAGIAN BAWAH ALA HOYOVERSE -->
-                <div class="relative z-20 max-w-7xl w-full mx-auto px-6 sm:px-12 pb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                    <!-- Indikator Scroll ke Bawah -->
-                    <a href="#katalog" class="hidden md:inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-200 hover:text-white transition">
-                        <span>Scroll ke Katalog</span>
-                        <span class="animate-bounce">↓</span>
-                    </a>
-
-                    <!-- Kotak Thumbnail Preview yang Bisa Diklik -->
-                    <div class="flex items-center gap-3 overflow-x-auto pb-1">
-                        @foreach($announcements as $index => $item)
-                            <button type="button"
-                                    @click="activeSlide = {{ $index }}"
-                                    :class="activeSlide === {{ $index }} ? 'ring-2 ring-white scale-105 opacity-100' : 'opacity-60 hover:opacity-95'"
-                                    class="relative w-24 h-14 sm:w-28 sm:h-16 rounded-xl overflow-hidden bg-slate-800 border border-white/30 shadow-lg shrink-0 transition-all duration-200 group text-left">
-                                @if($item->gambar)
-                                    <img src="{{ asset('storage/' . $item->gambar) }}" alt="{{ $item->judul }}" class="w-full h-full object-cover">
-                                    <div class="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition"></div>
-                                @else
-                                    <div class="w-full h-full bg-gradient-to-br from-sky-500 to-blue-700 p-2 flex items-end">
-                                        <span class="text-[10px] font-bold text-white line-clamp-2 leading-tight">{{ $item->judul }}</span>
-                                    </div>
-                                @endif
-                                <!-- Garis Penanda Aktif di Bawah Thumbnail -->
-                                <div x-show="activeSlide === {{ $index }}" class="absolute bottom-0 inset-x-0 h-1 bg-sky-400"></div>
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
+            </div>
         </section>
 
         <!-- ========================================================= -->
@@ -238,7 +346,7 @@
                 <!-- Header Katalog & Search Bar (Tanpa Kotak Pembungkus) -->
                 <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                     <div>
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Koleksi Bunga Segar</span>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Koleksi Bunga</span>
                         <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">Koleksi Bunga Kami</h2>
                         <p class="text-sm text-gray-500 mt-1">Temukan rangkaian bunga yang paling pas untukmu. Klik foto bunga untuk memesan.</p>
                     </div>
@@ -315,7 +423,7 @@
                                     @endif
                                 </div>
 
-                                <!-- Kotak Putih Selebar Gambar di Bawah Gambar untuk Nama Produk -->
+                                <!-- Nama Produk -->
                                 <div class="w-full bg-white py-3.5 px-2 text-center">
                                     <h3 class="font-extrabold text-base sm:text-lg uppercase tracking-wide truncate transition {{ $isHabis ? 'text-gray-400' : 'text-gray-900 group-hover:text-sky-600' }}">
                                         {{ $product->nama_bunga }}

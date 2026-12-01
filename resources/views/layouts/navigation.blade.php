@@ -1,6 +1,6 @@
 <nav x-data="{ open: false }" class="sticky top-0 z-40 bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 border-b border-sky-700 shadow-md">
-    <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Primary Navigation Menu (Full Width Mentok Kiri & Kanan) -->
+    <div class="w-full px-4 sm:px-8 lg:px-10">
         <div class="flex justify-between h-20">
             <div class="flex items-center">
                 <!-- Logo & Brand Forget-Me-Not -->

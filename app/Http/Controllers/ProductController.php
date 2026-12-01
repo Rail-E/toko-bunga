@@ -43,26 +43,37 @@ class ProductController extends Controller
             'deskripsi'  => 'required|string',
             'harga'      => 'required|integer|min:1000',
             'stok'       => 'required|integer|min:0',
-            'gambar'     => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'gambar'     => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
-            'harga.min'    => 'Harga bunga minimal Rp 1.000.',
-            'stok.min'     => 'Stok tidak boleh kurang dari 0.',
-            'gambar.image' => 'File yang diunggah harus berupa gambar.',
-            'gambar.max'   => 'Ukuran foto bunga maksimal 2 MB.',
+            'nama_bunga.required' => 'Nama bunga wajib diisi.',
+            'deskripsi.required'  => 'Deskripsi bunga wajib diisi.',
+            'harga.min'           => 'Harga bunga minimal Rp 1.000.',
+            'stok.min'            => 'Stok tidak boleh kurang dari 0.',
+            'gambar.image'        => 'File yang diunggah harus berupa gambar.',
+            'gambar.mimes'        => 'Format foto harus jpeg, png, jpg, atau webp.',
+            'gambar.max'          => 'Ukuran foto bunga maksimal 2 MB.',
         ]);
 
-        $data = $request->only(['nama_bunga', 'deskripsi', 'harga', 'stok']);
+        $gambarPath = $product->gambar;
 
+        // Hanya ganti foto jika admin memilih file gambar baru
         if ($request->hasFile('gambar')) {
             if ($product->gambar) {
                 Storage::disk('public')->delete($product->gambar);
             }
-            $data['gambar'] = $request->file('gambar')->store('bunga', 'public');
+            $gambarPath = $request->file('gambar')->store('produk_bunga', 'public');
         }
 
-        $product->update($data);
+        $product->update([
+            'nama_bunga' => $request->nama_bunga,
+            'deskripsi'  => $request->deskripsi,
+            'harga'      => $request->harga,
+            'stok'       => $request->stok,
+            'gambar'     => $gambarPath,
+        ]);
 
-        return back()->with('success', 'Produk bunga berhasil diperbarui!')->with('active_tab', 'produk');
+        return back()->with('success', 'Produk bunga berhasil diperbarui!')
+                     ->with('active_tab', 'produk');
     }
 
     public function destroy(Product $product)

@@ -327,25 +327,38 @@
                     <form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         @csrf
                         <input type="hidden" name="active_tab" value="produk">
+                        <input type="hidden" name="form_source" value="tambah_produk">
+
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Nama Bunga</label>
-                            <input type="text" name="nama_bunga" placeholder="Contoh: Buket Forget-Me-Not Biru" required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
+                            <input type="text" name="nama_bunga"
+                                value="{{ old('form_source') === 'tambah_produk' ? old('nama_bunga') : '' }}"
+                                placeholder="Contoh: Buket Forget-Me-Not Biru" required
+                                class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Harga (Rp)</label>
-                            <input type="number" name="harga" placeholder="150000" required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
+                            <input type="number" name="harga"
+                                value="{{ old('form_source') === 'tambah_produk' ? old('harga') : '' }}"
+                                placeholder="150000" required
+                                class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Stok</label>
-                            <input type="number" name="stok" placeholder="10" required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
+                            <input type="number" name="stok"
+                                value="{{ old('form_source') === 'tambah_produk' ? old('stok') : '' }}"
+                                placeholder="10" required
+                                class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Foto Bunga</label>
-                            <input type="file" name="gambar" accept="image/*" required class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200">
+                            <input type="file" name="gambar" accept="image/*" required
+                                class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200">
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-xs font-bold text-gray-700 mb-1">Deskripsi</label>
-                            <textarea name="deskripsi" rows="2" placeholder="Deskripsi rangkaian bunga..." required class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm"></textarea>
+                            <textarea name="deskripsi" rows="2" placeholder="Deskripsi rangkaian bunga..." required
+                                    class="w-full rounded-xl border-gray-300 focus:border-sky-500 focus:ring-sky-500 text-sm">{{ old('form_source') === 'tambah_produk' ? old('deskripsi') : '' }}</textarea>
                         </div>
                         <div class="md:col-span-2">
                             <button type="submit" class="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
@@ -385,14 +398,20 @@
                                 <img src="{{ asset('storage/' . $product->gambar) }}" class="w-24 h-24 object-cover rounded-xl border border-sky-200">
                                 <div class="flex-1">
                                     <form action="{{ route('admin.products.update', $product->id) }}" method="POST" enctype="multipart/form-data" class="space-y-2">
-                                        @csrf @method('PUT')
-                                        <input type="text" name="nama_bunga" value="{{ $product->nama_bunga }}" class="w-full rounded-lg border-gray-300 text-sm font-bold focus:border-sky-500 focus:ring-sky-500">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="active_tab" value="produk">
+
+                                        <input type="text" name="nama_bunga" value="{{ $product->nama_bunga }}" required class="w-full rounded-lg border-gray-300 text-sm font-bold focus:border-sky-500 focus:ring-sky-500">
                                         <div class="flex gap-2">
-                                            <input type="number" name="harga" value="{{ $product->harga }}" class="w-1/2 rounded-lg border-gray-300 text-xs focus:border-sky-500 focus:ring-sky-500">
-                                            <input type="number" name="stok" value="{{ $product->stok }}" class="w-1/2 rounded-lg border-gray-300 text-xs focus:border-sky-500 focus:ring-sky-500">
+                                            <input type="number" name="harga" value="{{ $product->harga }}" required class="w-1/2 rounded-lg border-gray-300 text-xs focus:border-sky-500 focus:ring-sky-500">
+                                            <input type="number" name="stok" value="{{ $product->stok }}" required class="w-1/2 rounded-lg border-gray-300 text-xs focus:border-sky-500 focus:ring-sky-500">
                                         </div>
-                                        <textarea name="deskripsi" rows="2" class="w-full rounded-lg border-gray-300 text-xs focus:border-sky-500 focus:ring-sky-500">{{ $product->deskripsi }}</textarea>
-                                        <input type="file" name="gambar" accept="image/*" class="text-xs text-gray-600">
+                                        <textarea name="deskripsi" rows="2" required class="w-full rounded-lg border-gray-300 text-xs focus:border-sky-500 focus:ring-sky-500">{{ $product->deskripsi }}</textarea>
+                                        <div>
+                                            <label class="block text-[11px] text-gray-500 mb-0.5">Ganti Foto (Opsional):</label>
+                                            <input type="file" name="gambar" accept="image/*" class="text-xs text-gray-600">
+                                        </div>
                                         <div class="flex gap-2 pt-1">
                                             <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Update</button>
                                         </div>
