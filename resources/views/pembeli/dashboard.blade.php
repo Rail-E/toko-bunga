@@ -10,6 +10,10 @@
         $welcomeBannerUrl = $hasWelcomeBanner
             ? asset('storage/banners/welcome-banner.jpg') . '?v=' . filemtime(storage_path('app/public/banners/welcome-banner.jpg'))
             : null;
+
+        // Pastikan produk stok habis (0) selalu berada di urutan paling belakang/bawah
+        $sortedProducts = $products->sortBy(fn($p) => $p->stok < 1 ? 1 : 0)->values();
+        $productNamesLower = $sortedProducts->map(fn($p) => strtolower($p->nama_bunga))->values();
     @endphp
 
     <div class="bg-sky-50/60 min-h-screen">
@@ -41,7 +45,7 @@
             <div class="absolute inset-0 z-0 flex transition-transform duration-700 ease-in-out"
                  :style="`transform: translateX(-${activeSlide * 100}%)`">
 
-                <!-- SLIDE 0: WELCOME TO FORGET-ME-NOT -->
+                <!-- SLIDE 0: WELCOME -->
                 <div class="relative w-full h-full shrink-0 flex items-center bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700 overflow-hidden">
                     @if($hasWelcomeBanner)
                         <img src="{{ $welcomeBannerUrl }}" alt="Welcome to Forget-Me-Not" class="absolute inset-0 w-full h-full object-cover object-center">
@@ -79,7 +83,7 @@
                     </div>
                 </div>
 
-                <!-- SLIDE 1..N: PENGUMUMAN DARI ADMIN -->
+                <!-- SLIDE 1..N: PENGUMUMAN -->
                 @foreach($announcements as $index => $item)
                     @php
                         $slideIdx = $index + 1;
@@ -252,10 +256,6 @@
         </section>
 
         <!-- SECTION 2: KATALOG PRODUK -->
-        @php
-            $productNamesLower = $products->map(fn($p) => strtolower($p->nama_bunga))->values();
-        @endphp
-
         <section id="katalog"
                  x-data='{
                     showAll: false,
@@ -269,6 +269,15 @@
                     get hasSearchResult() {
                         const q = this.search.trim().toLowerCase();
                         return q === "" ? this.productNames.length > 0 : this.productNames.some(n => n.includes(q));
+                    },
+                    scrollCatalog(dir) {
+                        const el = this.$refs.catalogList;
+                        if (!el) return;
+                        if (dir < 0) {
+                            el.scrollTo({ left: el.scrollLeft <= 5 ? el.scrollWidth : el.scrollLeft - 620, behavior: "smooth" });
+                        } else {
+                            el.scrollTo({ left: el.scrollLeft + el.clientWidth >= el.scrollWidth - 5 ? 0 : el.scrollLeft + 620, behavior: "smooth" });
+                        }
                     },
                     openOrder(product) {
                         @guest
@@ -318,7 +327,7 @@
                     </div>
                 </div>
 
-                @if($products->isEmpty())
+                @if($sortedProducts->isEmpty())
                     <div class="bg-sky-50/60 rounded-3xl border border-sky-100 p-12 text-center">
                         <h3 class="text-lg font-extrabold text-gray-800">Stok Produk Bunga Sedang Kosong</h3>
                         <p class="text-sm text-gray-500 mt-1">Belum ada produk bunga yang tersedia di katalog saat ini.</p>
@@ -335,14 +344,14 @@
                     </div>
 
                     <div x-show="!showAll || hasSearchResult" class="relative">
-                        <button type="button" x-show="!showAll" @click="$refs.catalogList.scrollBy({ left: -620, behavior: 'smooth' })" aria-label="Geser Kiri"
+                        <button type="button" x-show="!showAll" @click="scrollCatalog(-1)" aria-label="Geser Kiri"
                                 class="hidden sm:flex absolute -left-4 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white shadow-lg items-center justify-center transition">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                         </button>
 
                         <div x-ref="catalogList"
                              :class="showAll ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6' : 'flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth'">
-                            @foreach($products as $product)
+                            @foreach($sortedProducts as $product)
                                 @php
                                     $isHabis = $product->stok < 1;
                                     $productPayload = [
@@ -378,7 +387,7 @@
                             @endforeach
                         </div>
 
-                        <button type="button" x-show="!showAll" @click="$refs.catalogList.scrollBy({ left: 620, behavior: 'smooth' })" aria-label="Geser Kanan"
+                        <button type="button" x-show="!showAll" @click="scrollCatalog(1)" aria-label="Geser Kanan"
                                 class="hidden sm:flex absolute -right-4 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white shadow-lg items-center justify-center transition">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                         </button>
@@ -386,7 +395,7 @@
                         <div class="mt-7 flex justify-center">
                             <button type="button" x-show="!showAll" @click="showAll = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-sm border border-sky-200 transition">
-                                <span>Tampilkan Semua Produk ({{ $products->count() }})</span>
+                                <span>Tampilkan Semua Produk ({{ $sortedProducts->count() }})</span>
                                 <svg class="w-4 h-4 animate-bounce" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                             </button>
                             <button type="button" x-show="showAll && hasSearchResult" @click="showAll = false; search = ''" style="display: none;"

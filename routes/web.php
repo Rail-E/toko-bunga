@@ -11,14 +11,14 @@ use App\Models\Order;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 
-// Halaman Utama (Langsung ke Homepage tanpa wajib Login)
+// Halaman Utama
 Route::get('/', function () {
     if (Auth::check() && Auth::user()->role === 'admin') {
         return redirect()->route('admin.dashboard');
     }
 
     $user = Auth::user();
-    $products = Product::latest()->get();
+    $products = Product::orderByRaw('stok > 0 DESC')->latest()->get();
     $announcements = Announcement::latest()->get();
     $orders = $user
         ? Order::with('product')->where('user_id', $user->id)->latest()->get()
