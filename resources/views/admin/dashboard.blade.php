@@ -356,7 +356,7 @@
                 </div>
             </div>
 
-           <!-- TAB 4: PENGUMUMAN -->
+            <!-- TAB 4: PENGUMUMAN -->
             <div x-show="tab === 'pengumuman'" class="space-y-6">
 
                 <!-- PENGATURAN BANNER SLIDE PERTAMA (WELCOME) -->

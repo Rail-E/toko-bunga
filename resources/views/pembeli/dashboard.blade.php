@@ -76,32 +76,6 @@
                                 @endif
                             </div>
                         </div>
-
-                        <div class="lg:col-span-5 flex justify-center lg:justify-end">
-                            <div class="relative w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96 flex items-center justify-center">
-                                <div class="absolute inset-4 rounded-full bg-white/15 backdrop-blur-md border border-white/30 shadow-2xl"></div>
-                                <svg class="relative z-10 w-56 h-56 sm:w-72 sm:h-72 lg:w-80 lg:h-80 drop-shadow-xl" viewBox="0 0 240 240" fill="none">
-                                    <path d="M120 125 C118 165, 112 195, 105 225" stroke="#86EFAC" stroke-width="6" stroke-linecap="round"/>
-                                    <path d="M116 168 C90 155, 68 165, 62 185 C82 190, 102 182, 116 168 Z" fill="#4ADE80"/>
-                                    <path d="M114 185 C140 172, 165 180, 172 200 C150 205, 130 198, 114 185 Z" fill="#86EFAC"/>
-                                    <g transform="translate(58, 72) scale(0.55)">
-                                        <circle cx="50" cy="22" r="20" fill="#BAE6FD"/><circle cx="77" cy="42" r="20" fill="#BAE6FD"/>
-                                        <circle cx="67" cy="73" r="20" fill="#BAE6FD"/><circle cx="33" cy="73" r="20" fill="#BAE6FD"/>
-                                        <circle cx="23" cy="42" r="20" fill="#BAE6FD"/><circle cx="50" cy="50" r="13" fill="#FACC15" stroke="#FEF08A" stroke-width="3"/>
-                                    </g>
-                                    <g transform="translate(135, 62) scale(0.5)">
-                                        <circle cx="50" cy="22" r="20" fill="#E0F2FE"/><circle cx="77" cy="42" r="20" fill="#E0F2FE"/>
-                                        <circle cx="67" cy="73" r="20" fill="#E0F2FE"/><circle cx="33" cy="73" r="20" fill="#E0F2FE"/>
-                                        <circle cx="23" cy="42" r="20" fill="#E0F2FE"/><circle cx="50" cy="50" r="13" fill="#FACC15" stroke="#FEF08A" stroke-width="3"/>
-                                    </g>
-                                    <g transform="translate(65, 65) scale(1.1)">
-                                        <circle cx="50" cy="20" r="22" fill="#E0F2FE"/><circle cx="79" cy="41" r="22" fill="#BAE6FD"/>
-                                        <circle cx="68" cy="75" r="22" fill="#E0F2FE"/><circle cx="32" cy="75" r="22" fill="#BAE6FD"/>
-                                        <circle cx="21" cy="41" r="22" fill="#E0F2FE"/><circle cx="50" cy="50" r="14" fill="#FACC15" stroke="#FEF08A" stroke-width="4"/>
-                                    </g>
-                                </svg>
-                            </div>
-                        </div>
                     </div>
                 </div>
 

@@ -44,6 +44,9 @@ Aplikasi menggunakan database MySQL `db_toko_bunga` dengan 4 tabel utama (di lua
 3. **`orders`**: Menyimpan transaksi pemesanan dan pembayaran (`user_id`, `product_id`, `jumlah`, `total_harga`, `status_pesanan`, `bukti_pembayaran`).
 4. **`announcements`**: Menyimpan informasi pengumuman toko (`judul`, `konten`, `media`, `tipe_media` [`image`/`video`]).
 
+## Use Case Diagram
+![alt text](<Use Case LSP.png>)
+
 ---
 
 ## Panduan Instalasi Lokal
@@ -54,3 +57,4 @@ Ikuti langkah-langkah berikut untuk menjalankan proyek di komputer lokal (menggu
 ```bash
 git clone [https://github.com/username-anda/toko-bunga.git](https://github.com/username-anda/toko-bunga.git)
 cd toko-bunga
+
