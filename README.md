@@ -44,8 +44,20 @@ Aplikasi menggunakan database MySQL `db_toko_bunga` dengan 4 tabel utama (di lua
 3. **`orders`**: Menyimpan transaksi pemesanan dan pembayaran (`user_id`, `product_id`, `jumlah`, `total_harga`, `status_pesanan`, `bukti_pembayaran`).
 4. **`announcements`**: Menyimpan informasi pengumuman toko (`judul`, `konten`, `media`, `tipe_media` [`image`/`video`]).
 
+---
+
 ## Use Case Diagram
 ![alt text](<Use Case LSP.png>)
+
+---
+
+## Dokumentasi Penggunaan AI 
+
+Dokumentasi penggunaan AI untuk LSP: 
+https://share.gemini.google/lVC05yOZdvpC 
+
+Dokumentasi penggunaan AI untuk evaluasi ketentuan & README:
+https://share.gemini.google/eP1eTGeEYMyl 
 
 ---
 
