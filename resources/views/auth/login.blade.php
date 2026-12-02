@@ -30,19 +30,13 @@
             <x-input-error :messages="$errors->get('password')" class="mt-1.5" />
         </div>
 
-        <!-- Remember Me & Lupa Password -->
+        <!-- Remember Me -->
         <div class="flex items-center justify-between pt-1">
             <label for="remember_me" class="inline-flex items-center">
                 <input id="remember_me" type="checkbox" name="remember"
                        class="w-4 h-4 rounded border-gray-300 text-sky-600 shadow-sm focus:ring-sky-500">
                 <span class="ms-2 text-sm text-gray-600">Ingat saya</span>
             </label>
-
-            @if (Route::has('password.request'))
-                <a class="text-sm font-medium text-sky-600 hover:text-sky-700 underline" href="{{ route('password.request') }}">
-                    Lupa password?
-                </a>
-            @endif
         </div>
 
         <!-- Tombol Login -->
