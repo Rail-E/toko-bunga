@@ -62,5 +62,105 @@
                 });
             @endif
         </script>
+
+        <style>
+        .swal2-container.swal2-backdrop-show {
+            background: rgba(15, 23, 42, 0.55) !important;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        .fmn-swal-popup {
+            border-radius: 1.75rem !important;
+            border: 1px solid #e0f2fe !important;
+            box-shadow: 0 25px 50px -12px rgba(2, 132, 199, 0.22) !important;
+            padding: 1.75rem 1.5rem !important;
+            font-family: inherit !important;
+        }
+        .fmn-swal-title {
+            color: #0f172a !important;
+            font-weight: 800 !important;
+            font-size: 1.35rem !important;
+        }
+        .fmn-swal-html {
+            color: #475569 !important;
+            font-size: 0.9rem !important;
+            line-height: 1.55 !important;
+        }
+        .fmn-swal-confirm {
+            background: linear-gradient(to right, #0ea5e9, #2563eb) !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            font-size: 0.875rem !important;
+            padding: 0.65rem 1.5rem !important;
+            border-radius: 0.85rem !important;
+            box-shadow: 0 6px 15px -3px rgba(14, 165, 233, 0.4) !important;
+            border: none !important;
+            transition: transform 0.15s ease, filter 0.15s ease !important;
+        }
+        .fmn-swal-confirm:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+        .swal2-timer-progress-bar {
+            background: linear-gradient(to right, #38bdf8, #2563eb) !important;
+        }
+        @keyframes fmnSwalIn {
+            0% { opacity: 0; transform: translateY(14px) scale(0.94); }
+            70% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes fmnSwalOut {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(10px) scale(0.95); }
+        }
+        .fmn-swal-show { animation: fmnSwalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards !important; }
+        .fmn-swal-hide { animation: fmnSwalOut 0.18s ease-in forwards !important; }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof Swal === 'undefined') return;
+
+            const originalFire = Swal.fire.bind(Swal);
+            Swal.fire = function (...args) {
+                let opts = typeof args[0] === 'object' && args[0] !== null
+                    ? { ...args[0] }
+                    : { title: args[0], text: args[1], icon: args[2] };
+
+                opts.customClass = {
+                    popup: 'fmn-swal-popup',
+                    title: 'fmn-swal-title',
+                    htmlContainer: 'fmn-swal-html',
+                    confirmButton: 'fmn-swal-confirm',
+                    ...(opts.customClass || {})
+                };
+                opts.showClass = opts.showClass || { popup: 'fmn-swal-show' };
+                opts.hideClass = opts.hideClass || { popup: 'fmn-swal-hide' };
+                opts.buttonsStyling = false;
+
+                return originalFire(opts);
+            };
+
+            @if(session('status'))
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: @json(session('status')),
+                    timer: 2600,
+                    timerProgressBar: true,
+                    showConfirmButton: false
+                });
+            @endif
+
+            @if($errors->any())
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Login Gagal',
+                    text: @json($errors->first()),
+                    confirmButtonText: 'Coba Lagi'
+                });
+            @endif
+        });
+    </script>
     </body>
 </html>
